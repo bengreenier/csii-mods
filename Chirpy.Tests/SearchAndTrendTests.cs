@@ -43,6 +43,38 @@ namespace Chirpy.Tests
             Assert.Equal("stat.garbageProduced", results[0].Id);
         }
 
+        private static Catalog WithTopics()
+        {
+            var b = new CatalogBuilder();
+            b.Topic("tourism", "tourism", "Tourists now and on average, the city's attractiveness, and hotel rooms used and total.")
+                .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => 5, title: "tourists")
+                .Metric("hotelRoomsUsed", "Hotel rooms in use", Unit.Count, () => 1);
+            b.Topic("resources", "goods and trade", "Goods the city's companies produce and consume, and the top imports and exports.")
+                .Metric("topImports", "Goods bought from outside the city", Unit.Raw, () => 1)
+                .Metric("topExports", "Goods sold outside the city", Unit.Raw, () => 1);
+            b.Topic("transport", "public transport", "Passengers on buses, trams and trains, and cycling.")
+                .Metric("busPassengers", "Bus passengers", Unit.Count, () => 1, title: "bus passengers")
+                .Metric("tramPassengers", "Tram passengers", Unit.Count, () => 1, title: "tram passengers");
+            return b.Build();
+        }
+
+        [Theory]
+        [InlineData("tourists", "tourism")]
+        [InlineData("imports", "resources")]
+        [InlineData("exports industry", "resources")]
+        public void Words_naming_a_topic_find_the_topic(string text, string topic)
+        {
+            Assert.Equal(topic, MetricSearch.BestTopic(WithTopics().Topics, text)?.Id);
+        }
+
+        [Theory]
+        [InlineData("bus passengers")]
+        [InlineData("tram passengers")]
+        public void A_specific_metric_beats_its_topic(string text)
+        {
+            Assert.Null(MetricSearch.BestTopic(WithTopics().Topics, text));
+        }
+
         [Fact]
         public void Suggestions_prefer_containing_ids_then_close_spellings()
         {

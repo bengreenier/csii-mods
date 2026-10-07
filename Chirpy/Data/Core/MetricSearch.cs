@@ -32,6 +32,44 @@ namespace Chirpy.Data
                 .ToList();
         }
 
+        // The topic the words point at, when they match a topic (its id, title
+        // or description) at least as well as any single metric. The search
+        // tool then returns the whole topic: a small model that searched for
+        // "tourists" instead of picking the tourism topic still gets all of it.
+        public static Topic BestTopic(IEnumerable<Topic> topics, string text)
+        {
+            var words = Words(text).Where(w => !kStopWords.Contains(w)).ToList();
+            if (words.Count == 0) return null;
+
+            var topicList = topics.ToList();
+            var best = topicList
+                .Select(t => (topic: t, score: TopicScore(t, words)))
+                .Where(x => x.score > 0)
+                .OrderByDescending(x => x.score)
+                .FirstOrDefault();
+            if (best.topic == null) return null;
+
+            var bestMetric = topicList.SelectMany(t => t.Metrics).Select(m => Score(m, words)).DefaultIfEmpty(0).Max();
+            return best.score >= bestMetric ? best.topic : null;
+        }
+
+        private static int TopicScore(Topic topic, List<string> words)
+        {
+            var nameWords = Words(topic.Id + " " + topic.Title).ToList();
+            var otherWords = Words(topic.Description).ToList();
+            var score = 0;
+            foreach (var word in words)
+            {
+                if (nameWords.Contains(word)) score += 6;
+                else if (nameWords.Any(n => n.StartsWith(word) || word.StartsWith(n) && n.Length >= 4)) score += 4;
+                // Topic descriptions are written as the questions they answer,
+                // so a word there counts as much as a metric's name.
+                else if (otherWords.Contains(word)) score += 6;
+                else if (otherWords.Any(n => n.StartsWith(word) || word.StartsWith(n) && n.Length >= 4)) score += 3;
+            }
+            return score;
+        }
+
         // Ids close to an unknown one: ids containing it (or contained in it)
         // first, then the smallest edit distances.
         public static List<string> Suggest(IEnumerable<Metric> metrics, string id, int max)
