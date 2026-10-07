@@ -19,6 +19,23 @@
           "path": "Properties/PublishConfiguration.xml"
         }
       ]
+    },
+    "Chirpy": {
+      "release-type": "simple",
+      "component": "chirpy",
+      "package-name": "Chirpy",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "UI/mod.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "generic",
+          "path": "Properties/PublishConfiguration.xml"
+        }
+      ]
     }
   }
 }

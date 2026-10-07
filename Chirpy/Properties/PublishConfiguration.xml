@@ -1,0 +1,63 @@
+<Publish>
+	<!--Id must be set in order to update existed mod. it is not required for publishing mod for the first time-->
+	<ModId Value="" />
+	<!--Name of the mod to display to players-->
+	<DisplayName Value="Chirpy" />
+	<!--Short description of the mod-->
+	<ShortDescription Value="An AI assistant for your city that runs on your own PC. Press Ctrl+H and ask how your budget, demand or happiness is doing." />
+	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
+	<LongDescription>
+**Ask your city how it's doing.**
+
+Chirpy is a chat assistant that knows your city's numbers. Press **Ctrl+H**, ask a question in plain words, and Chirpy looks up the answer in the game and explains it.
+
+- "How is my budget?"
+- "Why is residential demand so low?"
+- "What's hurting happiness?"
+- "How many people are unemployed?"
+
+## Runs on your PC
+
+Chirpy uses a local language model through llama.cpp. Your questions never leave your computer, and there's no account or subscription.
+
+The first time you open it, Chirpy offers to download llama.cpp and a model (about 2.5 GB for the default). Nothing is downloaded until you confirm, and nothing large is included in the mod itself. Pick a smaller or larger model, or run on the CPU, GPU (Vulkan) or NVIDIA CUDA, in the mod's settings.
+
+Already run Ollama or LM Studio? Point Chirpy at it instead.
+
+## Looks, never touches
+
+Chirpy reads your city's population, budget, taxes, loan, demand, happiness, utilities and statistics. It can't change anything in your city.
+
+## Good to know
+
+- The model runs alongside the game and uses memory, CPU and GPU. Expect the game to slow down a little while Chirpy is answering.
+- Smaller models answer faster but get things wrong more often.
+
+## Bugs, ideas and feedback
+
+https://github.com/bengreenier/csii-mods/issues/new/choose
+	</LongDescription>
+	<!--Thumbnail-->
+	<!--Screenshot, can be set multiple times-->
+	<!--Tag, can be set multiple times-->
+	<Tag Value="Code Mod" />
+	<!--Link to the forum post where the mod can be discussed-->
+	<ForumLink Value="" />
+	<!--Version of the mod-->
+	<ModVersion Value="0.1.0" /> <!-- x-release-please-version -->
+	<!--Recommended version of the base game to use the mod-->
+	<GameVersion Value="1.6.*" />
+	<!--Dependency for the mod, can be set multiple times-->
+	<Dependency Id="" />
+	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
+	<RequiredDLC Value="" />
+	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
+	<ChangeLog>
+First release.
+	</ChangeLog>
+	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
+	<ExternalLink Type="github" Url="https://github.com/bengreenier/csii-mods/tree/main/Chirpy" />
+	<ExternalLink Type="buymeacoffee" Url="https://buymeacoffee.com/bengreenier" />
+	<!--Supported values Public, Private, Unlisted-->
+	<AccessLevel Value="Public" />
+</Publish>

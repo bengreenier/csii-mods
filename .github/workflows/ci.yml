@@ -44,6 +44,32 @@ jobs:
       - name: Static checks (builds the UI)
         run: npm run check
 
+  chirpy-ui:
+    name: Chirpy UI
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Chirpy/UI
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Chirpy/UI/package-lock.json
+
+      - run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      # webpack writes to <CSII_USERDATAPATH>/Mods/Chirpy; any folder will do here.
+      - name: Build
+        run: npm run build
+        env:
+          CSII_USERDATAPATH: ${{ runner.temp }}
+
   repo:
     name: Repo scripts and publish configs
     runs-on: windows-latest
