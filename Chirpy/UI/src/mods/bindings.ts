@@ -8,7 +8,7 @@ const G = mod.id;
 export type Phase = "Idle" | "NeedsDownload" | "Downloading" | "Starting" | "Ready" | "Error";
 
 export interface Message {
-    // "tool" is a lookup the model made; its text is the tool's name.
+    // "tool" is a lookup the model made; its text is the line to show (from C#).
     role: "user" | "assistant" | "tool" | "error";
     text: string;
 }

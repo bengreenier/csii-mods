@@ -70,6 +70,16 @@ jobs:
         env:
           CSII_USERDATAPATH: ${{ runner.temp }}
 
+  chirpy-catalog:
+    name: Chirpy data catalog tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tests only Chirpy/Data/Core, which has no game references.
+      - name: Tests
+        run: dotnet test Chirpy.Tests/Chirpy.Tests.csproj
+
   repo:
     name: Repo scripts and publish configs
     runs-on: windows-latest

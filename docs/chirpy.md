@@ -9,7 +9,8 @@ loaded city by calling read-only "tools" that Chirpy implements in C#.
 UI module (Chirpy/UI)            C# (Chirpy/)                         Child process
 chat-window.tsx  -- triggers -->  ChirpyUISystem (main thread)
                  <-- "chat" ---    |- .Chat.cs   conversation + tool loop
-                                   |- .Tools.cs  reads game systems
+                                   |- .Tools.cs  get_data / get_trend / search
+                                  Data/          catalog: topics of metrics read from game systems
                                   Assistant      download / start / stop
                                    |- Runtime/Downloader   HTTPS, resumable, SHA-256
                                    |- Runtime/LlamaServer  -- spawns -->  llama-server.exe
@@ -50,6 +51,7 @@ deploy or a Paradox Mods update replaces that folder.
 | `models/*.gguf` | Downloaded models |
 | `*.part` | Partial downloads; the next download resumes them |
 | `logs/llama-server.log` | The server's own log, overwritten on each start |
+| `tools.json` | The system prompt and tool schemas last sent to the model, for the tool-choice evaluation |
 
 A file only gets its final name after its SHA-256 matches, so a file that
 exists is always complete. The settings' "Delete downloads" button removes
@@ -73,33 +75,103 @@ exists is always complete. The settings' "Delete downloads" button removes
   that it really calls tools through llama-server: LFM2.5-1.2B, for example,
   answered in prose even with `tool_choice: required`.
 
+## Data catalog: what the model can look up
+
+The model gets three generic tools, whatever data exists (`Chirpy/Data`):
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `get_data` | `topic`: an enum of topic ids. Its description lists each topic as `id: description` | Every metric in the topic: `{"topic","notes","values":{id:value},"units":{id:unit}}` |
+| `get_trend` | `metric` id, `days` (default 7) | Current value, change, min/max and up to 12 points, for metrics with history |
+| `search` | `text` | Up to 10 matching metrics with ids, current values and whether they have history |
+
+- **Topics hold metrics.** A metric is an id, a description, a `Unit`, a
+  `Func<JToken>` that reads it, and optionally a `TrendSource` (history).
+- **Core is game-free:** `Data/Core` has the types, `TopicReader`,
+  `MetricSearch` and `TrendSummary`. It's tested by `Chirpy.Tests` (`dotnet test
+  Chirpy.Tests`, also in CI).
+- **Game-facing code:**
+  - `Data/GameData.cs` holds every system, query and helper the readers use;
+  - each file in `Data/Topics` registers one area's topics.
+- **Robust reads:** `TopicReader` runs each metric in a try/catch, so a
+  failure is `{"error": ...}` in place of that value, and the rest of the
+  topic still arrives. Output is capped at about 3,000 characters per call:
+  - metrics beyond the cap are listed under `omitted`, and stay reachable
+    through `search`;
+  - lists are cut to 20 items, plus a count of the rest.
+- **When it's built:** the catalog is rebuilt when the UI system is created
+  and after each city load (`OnGameLoadingComplete`). Bulk sources then see
+  the loaded content, DLC and mods included.
+- **`tools.json`:** each build writes `ModsData/Chirpy/tools.json`, holding the
+  exact system prompt and tool schemas, for the evaluation below.
+- **Chat labels:** the chat's grey "Checked ..." line comes from C#: the
+  topic's `Title`, the metric's `Title` for trends, or the search text.
+
+### Adding data
+
+1. **A value in an existing topic:** add a `.Metric(...)` line in its
+   `Data/Topics/*.cs`.
+   - Read systems through `g` **inside** the lambda. Registration runs before
+     a city exists, and must not dereference anything.
+   - If the value comes from a job (`out JobHandle`), complete the handle
+     before reading, as `GameData.Zone` does.
+2. **A new topic:** call `b.Topic(id, title, description, notes)` in a topics
+   file, plus `Register` in `ChirpyUISystem.RebuildCatalog` if it's a new file.
+   - The description is what the model picks topics by: one line, in player
+     words, saying which questions it answers.
+   - Keep topics to roughly 5-15 values. Split rather than grow past the cap.
+3. **Many values at once:** enumerate the game's prefabs in a reader (as
+   `services` and `problems` do), or register one metric per prefab when the
+   catalog is built.
+4. **Units:** pick the closest `Unit`. Use `Raw` when the game's unit isn't
+   known. Put anything else the model must know (per month, sign
+   conventions) in the topic's `notes`.
+5. **Docs:** add each new game member to the table below.
+6. **Check:** re-run the evaluation below.
+
+### Evaluating tool choice
+
+`node Chirpy/tools/eval-tool-choice.mjs` asks a model the questions in
+`Chirpy/tools/eval-questions.json`, using the real prompt and tools from
+`tools.json`, at temperature 0. It reports which tool and topic the model
+picks first.
+- **Defaults:** Chirpy's downloaded runtime and the Qwen3 4B model. Override
+  with `--server`, `--model`, `--tools` and `--min`.
+- **Load a city once** with the current build first, so `tools.json` is up to
+  date.
+- **Each question** lists the acceptable choices.
+- **Baseline** on 2026-10-06, with the 16 phase-1 topics: 23/25 for both
+  Qwen3 4B and 1.7B. The misses were questions that need statistics ("How
+  much crime is there?", "Is my population growing?") and one `search` for
+  tourists.
+
 ## Game internals
 
-Read by `ChirpyUISystem.Tools.cs`, always on the main thread. None of these are
-documented modding APIs; check them after a game update.
+Read by the topic readers in `Chirpy/Data`, always on the main thread. None
+of these are documented modding APIs; check them after a game update.
 
-| Member | Tool | Notes |
+| Member | Topic | Notes |
 |---|---|---|
-| `CitySystem.City` | all | City entity; `Entity.Null` before a city loads |
-| `Game.City.Population` (`m_Population`, `m_AverageHappiness`, `m_AverageHealth`) on the city | overview | Same source as vanilla's happiness bar |
-| `Game.City.PlayerMoney` (`money`, `m_Unlimited`) | overview | |
-| `Game.City.MilestoneLevel.m_AchievedMilestone`, `Game.City.XP.m_XP` | overview | |
-| `CityConfigurationSystem.cityName` | overview | |
-| `TimeSystem.GetCurrentDateTime()` | overview | |
-| `SimulationSystem.selectedSpeed` | overview | 0 = paused |
-| `CityStatisticsSystem.GetStatisticValue(Long)(StatisticType)` | overview, statistic | Latest sample, as in the Statistics panel; it completes its own writers |
+| `CitySystem.City` | all | City entity; `Entity.Null` before a city loads (tools refuse then) |
+| `Game.City.Population` (`m_Population`, `m_AverageHappiness`, `m_AverageHealth`) on the city | city, happiness | Same source as vanilla's happiness bar |
+| `Game.City.PlayerMoney` (`money`, `m_Unlimited`) | city | |
+| `Game.City.MilestoneLevel.m_AchievedMilestone`, `Game.City.XP.m_XP` | city | |
+| `MilestoneData.{m_Index, m_XpRequried}` (sic) on milestone prefabs | city | Next milestone = `m_AchievedMilestone + 1` |
+| `CityConfigurationSystem.cityName` | city | |
+| `TimeSystem.GetCurrentDateTime()` | city | |
+| `SimulationSystem.selectedSpeed` | city | 0 = paused |
+| `CityStatisticsSystem.GetStatisticValue(StatisticType.HouseholdCount)` | city | Latest sample; it completes its own writers |
+| `CityServiceBudgetSystem.GetIncome/GetExpense/GetTotalIncome/GetTotalExpenses/GetBalance` | budget, taxes, city | Indexed by `IncomeSource`/`ExpenseSource`. Expense items are positive; `GetTotalExpenses()` is negative |
+| `TaxSystem.GetTaxRate(TaxAreaType)` | taxes | Global rate plus the area's offset, in percent |
+| `LoanSystem.CurrentLoan` (`Game.Tools`), `.Creditworthiness` | loan | |
 | `ResidentialDemandSystem.buildingDemand` (int3), `CommercialDemandSystem.buildingDemand`, `IndustrialDemandSystem.{industrial,storage,office}BuildingDemand` | demand | **Raw** 0-100 targets. Vanilla's bars (`CityInfoUISystem`) ease toward them over time, so they can briefly differ |
 | `*DemandSystem.Get*DemandFactors(out JobHandle)` | demand | Indexed by `DemandFactor`. **Complete the handle before reading**, as `CityInfoUISystem.WriteDemandFactors` does |
-| `CityServiceBudgetSystem.GetIncome/GetExpense/GetTotalIncome/GetTotalExpenses/GetBalance` | budget, overview | Indexed by `IncomeSource`/`ExpenseSource`. Expense items are positive; `GetTotalExpenses()` is negative |
-| `LoanSystem.CurrentLoan` (`Game.Tools`), `.Creditworthiness` | budget | |
-| `TaxSystem.GetTaxRate(TaxAreaType)` | budget | Global rate plus the area's offset, in percent |
-| `ElectricityStatisticsSystem.{production, consumption, fulfilledConsumption, batteryCharge, batteryCapacity}` | utilities | Raw game units |
-| `WaterStatisticsSystem.{fresh,sewage}{Capacity, Consumption}`, `fulfilled*` | utilities | Raw game units |
+| `CountHouseholdDataSystem` (ages, education, `StudentCount`, `WorkableCitizenCount`, `CityWorkerCount`, `UnemploymentRate`, `HomelessCitizenCount`, `HomelessnessRate`, `MovingInCitizenCount`, `MovingAwayHouseholdCount`, `CommuterHouseholdCount`, `TouristCitizenCount`) | population, employment | Last completed count; plain fields, no job to wait for |
+| `CountWorkplacesSystem.m_LastFreeWorkplaces/m_LastTotalWorkplaces` (`Game.Companies.Workplaces`) | employment | By education level |
+| `CountResidentialPropertySystem.{FreeProperties, TotalProperties}` (int3: low, medium, high density), `{Free,Total}ShelterCapacity`, `MinFreeAskingRent` | housing | |
 | `CitizenHappinessSystem.GetHappinessFactor(factor, HappinessFactorParameterData buffer, ref ComponentLookup<Locked>)` | happiness | `.x` is the value vanilla shows. Needs the `HappinessFactorParameterData` singleton |
-| `MilestoneData.{m_Index, m_XpRequried}` (sic) on milestone prefabs | overview | Next milestone = `m_AchievedMilestone + 1` |
-| `CountHouseholdDataSystem` (`ChildrenCount`... `HighlyEducatedCount`, `StudentCount`, `WorkableCitizenCount`, `CityWorkerCount`, `UnemploymentRate`, `HomelessCitizenCount`, `MovingInCitizenCount`, `MovingAwayHouseholdCount`) | population details | Last completed count; plain fields, no job to wait for |
-| `CountWorkplacesSystem.m_LastFreeWorkplaces/m_LastTotalWorkplaces` (`Game.Companies.Workplaces`) | population details | By education level |
-| `CountResidentialPropertySystem.FreeProperties/TotalProperties` (int3: low, medium, high density) | population details | |
+| `ElectricityStatisticsSystem.{production, consumption, fulfilledConsumption, batteryCharge, batteryCapacity}` | electricity | Raw game units |
+| `WaterStatisticsSystem.{fresh,sewage}{Capacity, Consumption}`, `fulfilled*` | water | Raw game units |
 | Query `PrefabData + UIObjectData + ServiceData` | services | Vanilla `ServiceBudgetUISystem`'s query: the budget panel's services |
 | `CityServiceBudgetSystem.GetServiceBudget/GetServiceEfficiency/GetEstimatedServiceBudget(out upkeep)/GetServiceBuildings/GetNumberOfServiceBuildings/GetWorkersAndWorkplaces` | services | Upkeep is a positive cost. Buildings and workers are summed over the service's building prefabs |
 | Query `Icon + PrefabRef`, without `Deleted`/`Temp`, `m_ClusterLayer == Default` | problems | Notification icons. `Marker` (e.g. stops) and `Transaction` (money pop-ups) layers are skipped. Grouped by notification prefab |
@@ -140,9 +212,12 @@ Not covered by anything automated. Do these after changes:
    more: `Chirpy.Mod.log` says "Stopping the model after 5 minutes without
    use" and `llama-server.exe` is gone. The next message starts it again.
    Utilities > "Stop the model now" is greyed out while nothing runs.
-7. **New tools:** "What problems does my city have?" should name problems you
+7. **Data:** "What problems does my city have?" should name problems you
    can see as icons (compare with the notification icons on the map), and
-   "How are my services?" should match the budget panel's service tab.
+   "How are my services?" should match the budget panel's service tab. The
+   grey lines show topic titles ("Checked the budget"). `Chirpy.Mod.log` has
+   one "Data catalog: N topics, M metrics" line per city load and no "Metric
+   ... failed" warnings.
 
 Logs: `Chirpy.Mod.log` (setup, server command line, failures),
 `ModsData/Chirpy/logs/llama-server.log` (model loading, out-of-memory),
