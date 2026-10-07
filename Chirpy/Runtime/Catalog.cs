@@ -106,8 +106,10 @@ namespace Chirpy.Runtime
             },
         };
 
-        // All single-file GGUFs (no split models) with working tool calls in
-        // llama-server. LFM2.5-1.2B was tried and never called a tool.
+        // All single-file GGUFs (no split models). Tool calls through
+        // llama-server b11457 were verified for the 1.7B and 4B (2026-10-06);
+        // the 8B is the same family but untested. LFM2.5-1.2B was tried and
+        // never called a tool.
         public static readonly ModelInfo[] Models =
         {
             new ModelInfo

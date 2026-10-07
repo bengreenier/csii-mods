@@ -248,7 +248,7 @@ namespace Chirpy
                 { _setting.GetEnumValueLocaleID(Setting.ModelChoice.Custom), "Custom model file" },
 
                 { _setting.GetOptionLabelLocaleID(nameof(Setting.CustomModelPath)), "Custom model file" },
-                { _setting.GetOptionDescLocaleID(nameof(Setting.CustomModelPath)), "Full path to a .gguf model file, e.g. C:\\Models\\my-model.gguf. Split models (several .gguf parts) aren't supported." },
+                { _setting.GetOptionDescLocaleID(nameof(Setting.CustomModelPath)), "Full path to a .gguf model file, e.g. C:/Models/my-model.gguf. Split models (several .gguf parts) aren't supported." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(Setting.Accelerator)), "Run on" },
                 { _setting.GetOptionDescLocaleID(nameof(Setting.Accelerator)), "Vulkan uses your graphics card and works with most NVIDIA, AMD and Intel GPUs (33 MB download). CUDA is for NVIDIA cards only and may be faster (650 MB download). CPU works everywhere but is the slowest, and competes with the game's simulation." },

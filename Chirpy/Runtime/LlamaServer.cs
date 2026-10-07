@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -176,7 +177,9 @@ namespace Chirpy.Runtime
                 using (var stream = new FileStream(Paths.ServerLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var reader = new StreamReader(stream))
                 {
-                    var lines = reader.ReadToEnd().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
+                    // The log is colored with ANSI escapes; drop them for the chat.
+                    var text = Regex.Replace(reader.ReadToEnd(), "\u001b\\[[0-9;]*m", "");
+                    var lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
                     return "Server log: " + string.Join(" | ", lines.Skip(Math.Max(0, lines.Length - count)));
                 }
             }
