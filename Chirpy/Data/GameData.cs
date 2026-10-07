@@ -87,7 +87,15 @@ namespace Chirpy.Data
             MilestoneQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<MilestoneData>());
             // The Statistics panel's series, one prefab each.
             StatisticsPrefabQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<StatisticsData>(), ComponentType.ReadOnly<PrefabData>());
+            CompanyData = world.GetOrCreateSystemManaged<CountCompanyDataSystem>();
+            VehicleData = world.GetOrCreateSystemManaged<CountVehicleDataSystem>();
+            // As vanilla's OutsideConnectionsInfoviewUISystem: the traded resources.
+            ResourceQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<ResourceData>(), ComponentType.ReadOnly<TaxableResourceData>(), ComponentType.ReadOnly<PrefabData>());
         }
+
+        public readonly CountCompanyDataSystem CompanyData;
+        public readonly CountVehicleDataSystem VehicleData;
+        public readonly EntityQuery ResourceQuery;
 
         public readonly EntityQuery StatisticsPrefabQuery;
 

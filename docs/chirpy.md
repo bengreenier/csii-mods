@@ -83,8 +83,12 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
 |---|---|---|
 | `get_data` | `topic`: an enum of topic ids. Its description lists each topic as `id: description` | Every metric in the topic: `{"topic","notes","values":{id:value},"units":{id:unit}}` |
 | `get_trend` | `metric` id, `days` (default 7) | Current value, change, min/max and up to 12 points, for metrics with history |
-| `search` | `text` | Up to 10 matching metrics with ids, current values and whether they have history |
+| `search` | `text` | Up to 10 matching metrics with ids, current values and whether they have history. If the words match a topic at least as well as any metric (`MetricSearch.BestTopic`), the whole topic instead |
 
+- **Schema wording matters for small models.** The topic list is on
+  `get_data`'s `topic` parameter, and `search` is described as a last resort.
+  With the list in the tool's own description, Qwen3 1.7B chose `search` far
+  more often (68% vs 85% on the evaluation).
 - **Topics hold metrics.** A metric is an id, a description, a `Unit`, a
   `Func<JToken>` that reads it, and optionally a `TrendSource` (history).
 - **Core is game-free:** `Data/Core` has the types, `TopicReader`,
@@ -155,11 +159,13 @@ picks first.
 - **Load a city once** with the current build first, so `tools.json` is up to
   date.
 - **Each question** lists the acceptable choices.
-- **Baseline** on 2026-10-06, with 18 topics and 30 questions:
-  - Qwen3 4B: 30/30.
-  - Qwen3 1.7B: 25/30. Four of its misses are `search` calls (e.g. "tourists"),
-    which still return the right values. The fifth starts at the city topic
-    instead of `get_trend`; that topic lists `money` in `trendAvailableFor`.
+- **Baseline** on 2026-10-06, with 20 topics and 34 questions:
+  - Qwen3 4B: 33/34. The miss: "How old are my citizens?" was answered
+    without a tool.
+  - Qwen3 1.7B: 29/34. All five misses are `search` calls that still land on
+    the data. "tourists" and "imports" return the whole tourism and
+    resources topics through `BestTopic`; "homeless" and "export" return the
+    matching metrics.
 
 ## Game internals
 
@@ -198,7 +204,32 @@ of these are documented modding APIs; check them after a game update.
 | Query `StatisticsData + PrefabData`; `PrefabSystem.TryGetPrefab<StatisticsPrefab>` (`m_StatisticsType`, `m_CollectionType`, `m_UnitType`); `ParametricStatistic.GetParameters()/GetParameterName(int)` | statistics | One metric per series and parameter, as `StatisticsUISystem.CacheParameterChildren` lists them. `Trade` is left out: vanilla converts it with resource market prices |
 | `CityStatisticsSystem.CompleteWriters()`, `GetStatisticDataArrayLong(type, parameter)` | statistics, trends | Samples' `m_TotalValue`, oldest first, 32 per in-game day (`kUpdatesPerDay`). Vanilla's panel plots the same. `Wellbeing` and `Health` are sums: divided by the `Population` series, as `StatisticsUISystem.GetStatisticData` does |
 | Locale key `StatisticsPanel.STAT_TITLE[<prefab name + parameter name>]` | statistics | Metric titles; falls back to the split prefab name |
-| `StatisticType.{Population, Money, HouseholdCount, TouristCount, HomelessCount, Unemployed, CrimeRate, CrimeCount, EscapedArrestCount}` | city, population, employment, tourism, crime | Curated metrics with history |
+| `StatisticType.{Population, Money, HouseholdCount, TouristCount, HomelessCount, Unemployed, CrimeRate, CrimeCount, EscapedArrestCount, PassengerCount*}` | city, population, employment, tourism, crime, transport | Curated metrics with history |
+| `CountCompanyDataSystem.GetProduction(out JobHandle)`, `IndustrialDemandSystem/CommercialDemandSystem.GetConsumption(out JobHandle)` | resources | Indexed by `EconomyUtils.GetResourceIndex`. **Complete all three handles first**. Imports and exports use `OutsideConnectionsInfoviewUISystem.UpdateCache`'s arithmetic |
+| Query `ResourceData + TaxableResourceData + PrefabData`; `ResourcePrefab.m_Resource`; locale key `Resources.TITLE[<prefab name>]` | resources | The outside-connections view's resource list |
+| `CountVehicleDataSystem.{BicycleOnCarRoad, BicycleOnBicycleOnlyRoad, OccupiedBicycleParkingSpace, TotalBicycleParkingSpace}` | transport | `[DebugWatchValue]` counts |
+
+**`[DebugWatchValue]` review (2026-10-06).** The game marks 46 members over
+27 systems.
+- **Used:**
+  - `CountHouseholdDataSystem`, `CountResidentialPropertySystem` and the
+    demand systems, through the population, employment, housing and demand
+    topics;
+  - `CountVehicleDataSystem`'s bicycle counts.
+- **Left out:**
+  - most of the rest are private debug fields;
+  - `AgingSystem`'s per-tick counters are internal;
+  - `CountStudyPositionsSystem.GetStudyPositionsByEducation` is a heuristic
+    (`capacity / 2 - students` per school level), not free seats, so it would
+    mislead.
+- **Trade:** amounts aren't exposed beyond the import/export arithmetic
+  above. `TradeSystem` has no aggregate getters, and the `Trade` statistic
+  needs market prices.
+
+**Next, not built yet:**
+- questions about one thing: a building, district or transit line, as
+  `list(kind, filter)` plus `describe(entity)` with a describer per kind;
+- actions that change the city.
 
 Input handling reuses Better Asset Menu's fixes; see `game-internals.md`:
 - "Escape, Back and the pause menu": `isolateInput` and `modal-input.ts`.
@@ -246,6 +277,12 @@ Not covered by anything automated. Do these after changes:
      through search. Its number should match the panel's latest point.
    - After the first load, the M in "Data catalog" should be well over 100
      (the statistics series).
+9. **Goods and transport:**
+   - "What goods does my city import the most?" should match the
+     outside-connections info view's top imports, which use the same
+     arithmetic.
+   - "Do people use public transport?" should match the passenger graphs in
+     the Statistics panel.
 
 Logs: `Chirpy.Mod.log` (setup, server command line, failures),
 `ModsData/Chirpy/logs/llama-server.log` (model loading, out-of-memory),

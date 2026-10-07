@@ -22,11 +22,15 @@
   {"question": "Which services cost me the most?", "expect": [{"tool": "get_data", "topic": "services"}, {"tool": "get_data", "topic": "budget"}]},
   {"question": "What season is it?", "expect": [{"tool": "get_data", "topic": "weather"}]},
   {"question": "Is my population growing?", "expect": [{"tool": "get_trend"}, {"tool": "get_data", "topic": "population"}]},
-  {"question": "How many bus passengers do I have?", "expect": [{"tool": "search"}, {"tool": "get_data", "topic": "statistics"}, {"tool": "get_trend"}]},
+  {"question": "How many bus passengers do I have?", "expect": [{"tool": "get_data", "topic": "transport"}, {"tool": "search"}, {"tool": "get_trend"}]},
   {"question": "How far am I from the next milestone?", "expect": [{"tool": "get_data", "topic": "city"}]},
   {"question": "Has crime gone up lately?", "expect": [{"tool": "get_trend"}, {"tool": "get_data", "topic": "crime"}, {"tool": "search"}]},
   {"question": "Is my money going down over time?", "expect": [{"tool": "get_trend", "metric": "money"}, {"tool": "get_data", "topic": "budget"}]},
   {"question": "How many births and deaths are there?", "expect": [{"tool": "search"}, {"tool": "get_data", "topic": "statistics"}]},
   {"question": "How much mail does my city deliver?", "expect": [{"tool": "search"}, {"tool": "get_data", "topic": "statistics"}]},
-  {"question": "Are more tourists coming than before?", "expect": [{"tool": "get_trend"}, {"tool": "get_data", "topic": "tourism"}]}
+  {"question": "Are more tourists coming than before?", "expect": [{"tool": "get_trend"}, {"tool": "get_data", "topic": "tourism"}]},
+  {"question": "What goods does my city import the most?", "expect": [{"tool": "get_data", "topic": "resources"}]},
+  {"question": "Is my industry exporting anything?", "expect": [{"tool": "get_data", "topic": "resources"}]},
+  {"question": "Do people use public transport?", "expect": [{"tool": "get_data", "topic": "transport"}]},
+  {"question": "Is there enough bike parking?", "expect": [{"tool": "get_data", "topic": "transport"}]}
 ]

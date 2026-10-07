@@ -33,7 +33,9 @@ namespace Chirpy.Tests
 
             var getData = schemas[0]["function"];
             Assert.Equal(new[] { "city", "employment", "statistics" }, getData["parameters"]["properties"]["topic"]["enum"].Select(t => (string)t));
-            Assert.Contains("- employment: Jobs, workers and unemployment", (string)getData["description"]);
+            var topicParam = getData["parameters"]["properties"]["topic"];
+            Assert.Contains("- employment: Jobs, workers and unemployment", (string)topicParam["description"]);
+            Assert.Contains("Last resort", (string)schemas[2]["function"]["description"]);
             Assert.Equal("topic", (string)getData["parameters"]["required"][0]);
         }
 

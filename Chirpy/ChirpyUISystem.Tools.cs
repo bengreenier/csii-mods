@@ -45,6 +45,8 @@ namespace Chirpy
                 ServiceTopics.Register(b, _gameData);
                 ProblemTopics.Register(b, _gameData);
                 UtilityTopics.Register(b, _gameData);
+                ResourceTopics.Register(b, _gameData);
+                TransportTopics.Register(b, _gameData);
                 MiscTopics.Register(b, _gameData);
                 StatisticsSource.Register(b, _gameData);
                 _catalog = b.Build();
@@ -156,6 +158,16 @@ namespace Chirpy
         {
             var label = $"Searched for \"{text}\"";
             var matches = MetricSearch.Search(_catalog.Metrics, text, kMaxSearchResults);
+
+            // Words that name a whole topic get the whole topic, as get_data would.
+            var topic = MetricSearch.BestTopic(_catalog.Topics, text);
+            if (topic != null)
+            {
+                var others = matches.Where(m => m.Topic != topic).Select(m => m.Id).Take(5).ToList();
+                var result = new JObject { ["matchedTopic"] = TopicReader.Read(topic, LogMetricError) };
+                if (others.Count > 0) result["otherMatches"] = new JArray(others);
+                return (result.ToString(Formatting.None), $"Checked {topic.Title}");
+            }
             if (matches.Count == 0)
                 return (Error($"Nothing matches '{text}'. Try other words, or get_data with one of: {string.Join(", ", _catalog.Topics.Select(t => t.Id))}."), label);
 

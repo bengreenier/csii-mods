@@ -40,13 +40,21 @@ namespace Chirpy.Data
             foreach (var topic in Topics)
                 topicList.Append($"\n- {topic.Id}: {topic.Description}");
 
+            // The topic list sits on the parameter and search is worded as a
+            // last resort: with the list in the tool description, Qwen3 1.7B
+            // reached for search far more often (eval: 68% -> 85%).
             return new JArray
             {
                 Tool(GetDataTool,
-                    "Look up the city's current numbers on one topic. Pick the topic closest to the question:" + topicList,
+                    "Look up the city's current numbers on one topic. Always try this first.",
                     new JObject
                     {
-                        ["topic"] = new JObject { ["type"] = "string", ["enum"] = new JArray(Topics.Select(t => t.Id)) },
+                        ["topic"] = new JObject
+                        {
+                            ["type"] = "string",
+                            ["enum"] = new JArray(Topics.Select(t => t.Id)),
+                            ["description"] = "The topic closest to the question. One of:" + topicList,
+                        },
                     },
                     "topic"),
                 Tool(GetTrendTool,
@@ -60,7 +68,7 @@ namespace Chirpy.Data
                     },
                     "metric"),
                 Tool(SearchTool,
-                    "Find any number the game tracks by keywords, when no get_data topic fits the question. Returns matching metrics with their current values and ids.",
+                    "Last resort: only if NONE of get_data's topics covers the question. Finds a specific number by keywords and returns matches with their current values and ids.",
                     new JObject
                     {
                         ["text"] = new JObject { ["type"] = "string", ["description"] = "A few keywords, e.g. 'bus passengers' or 'garbage'." },
