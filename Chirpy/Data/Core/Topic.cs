@@ -13,6 +13,10 @@ namespace Chirpy.Data
         public string Description;
         // Sent with the data when set, e.g. "Money values are per in-game month."
         public string Notes;
+        // False for catch-all topics too big to read whole (statistics): they
+        // stay out of get_data's list and aren't returned whole by search,
+        // but their metrics are searchable and work with get_trend.
+        public bool Listed = true;
 
         public readonly List<Metric> Metrics = new List<Metric>();
     }

@@ -11,9 +11,17 @@ namespace Chirpy.Data.Topics
         public static void Register(CatalogBuilder b, GameData g)
         {
             b.Topic("population", "population details",
-                    "Residents (and whether that's growing), by age group and education level, students, people moving in and away, homelessness.")
+                    "Residents (and whether that's growing), births and deaths, by age group and education level, students, people moving in and away, homelessness.")
                 .Metric("residents", "Residents", Unit.Count, () => g.CityComponent<Population>().m_Population,
                     StatisticsSource.Trend(g, StatisticType.Population), "population")
+                .Metric("births", "Births (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.BirthRate),
+                    StatisticsSource.Trend(g, StatisticType.BirthRate), "births")
+                .Metric("deaths", "Deaths (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.DeathRate),
+                    StatisticsSource.Trend(g, StatisticType.DeathRate), "deaths")
+                .Metric("citizensMovedIn", "Citizens who moved in (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.CitizensMovedIn),
+                    StatisticsSource.Trend(g, StatisticType.CitizensMovedIn), "citizens moving in")
+                .Metric("citizensMovedAway", "Citizens who moved away (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.CitizensMovedAway),
+                    StatisticsSource.Trend(g, StatisticType.CitizensMovedAway), "citizens moving away")
                 .Metric("ages", "Residents by age group", Unit.Count, () => new JObject
                 {
                     ["children"] = g.Households.ChildrenCount,

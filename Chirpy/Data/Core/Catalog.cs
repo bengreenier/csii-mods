@@ -21,6 +21,9 @@ namespace Chirpy.Data
         public IReadOnlyList<Topic> Topics { get; }
         public IEnumerable<Metric> Metrics => Topics.SelectMany(t => t.Metrics);
 
+        // The topics get_data offers (see Topic.Listed).
+        public IEnumerable<Topic> ListedTopics => Topics.Where(t => t.Listed);
+
         internal Catalog(List<Topic> topics)
         {
             Topics = topics;
@@ -28,7 +31,8 @@ namespace Chirpy.Data
             _metricsById = topics.SelectMany(t => t.Metrics).ToDictionary(m => m.Id, StringComparer.OrdinalIgnoreCase);
         }
 
-        public Topic GetTopic(string id) => id != null && _topicsById.TryGetValue(id.Trim(), out var topic) ? topic : null;
+        // Listed topics only: unlisted ones are too big to read whole.
+        public Topic GetTopic(string id) => id != null && _topicsById.TryGetValue(id.Trim(), out var topic) && topic.Listed ? topic : null;
 
         public Metric FindMetric(string id) => id != null && _metricsById.TryGetValue(id.Trim(), out var metric) ? metric : null;
 
@@ -36,8 +40,9 @@ namespace Chirpy.Data
         // topic so the model can pick one in a single call.
         public JArray BuildToolSchemas()
         {
+            var listed = ListedTopics.ToList();
             var topicList = new StringBuilder();
-            foreach (var topic in Topics)
+            foreach (var topic in listed)
                 topicList.Append($"\n- {topic.Id}: {topic.Description}");
 
             // The topic list sits on the parameter and search is worded as a
@@ -52,15 +57,15 @@ namespace Chirpy.Data
                         ["topic"] = new JObject
                         {
                             ["type"] = "string",
-                            ["enum"] = new JArray(Topics.Select(t => t.Id)),
+                            ["enum"] = new JArray(listed.Select(t => t.Id)),
                             ["description"] = "The topic closest to the question. One of:" + topicList,
                         },
                     },
                     "topic"),
                 Tool(GetTrendTool,
                     "How a city statistic changed over recent in-game days: its current value, the change, and a short series. " +
-                    "Use for questions about growth, decline or 'lately'. The metric is an id starting with stat., taken from search results or get_data('statistics'); " +
-                    "if unsure, call search first.",
+                    "Use for questions about growth, decline or 'lately'. The metric is an id from a get_data result's trendAvailableFor " +
+                    "(e.g. population, money, crimeRate) or a search result with hasHistory; if unsure, call search first.",
                     new JObject
                     {
                         ["metric"] = new JObject { ["type"] = "string" },

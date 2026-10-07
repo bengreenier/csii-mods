@@ -39,10 +39,37 @@ namespace Chirpy.Tests
                 .Metric("plain", "No history", Unit.Count, () => 2);
             var result = TopicReader.Read(b.Build().GetTopic("t"));
             Assert.Equal(new[] { "withHistory" }, result["trendAvailableFor"].Select(t => (string)t));
+            // One sample: no change yet.
+            Assert.Equal(0, (long)result["changeOverLast7Days"]["withHistory"]["change"]);
 
             var none = new CatalogBuilder();
             none.Topic("u", "u", "u").Metric("plain", "No history", Unit.Count, () => 2);
             Assert.Null(TopicReader.Read(none.Build().GetTopic("u"))["trendAvailableFor"]);
+        }
+
+        [Fact]
+        public void Recent_change_covers_the_default_days()
+        {
+            var b = new CatalogBuilder();
+            // 32 samples a day for 10 days, +1 each sample.
+            var samples = Enumerable.Range(0, 321).Select(i => 1000L + i).ToArray();
+            b.Topic("t", "t", "t").Metric("population", "Residents", Unit.Count, () => 1320,
+                new TrendSource { ReadSamples = () => samples, SamplesPerDay = 32 });
+            var change = TopicReader.Read(b.Build().GetTopic("t"))["changeOverLast7Days"]["population"];
+            Assert.Equal(7 * 32, (long)change["change"]);
+            Assert.Equal(20.4, (double)change["percent"]);
+        }
+
+        [Fact]
+        public void A_failing_history_leaves_the_value()
+        {
+            var b = new CatalogBuilder();
+            b.Topic("t", "t", "t").Metric("x", "X", Unit.Count, () => 5,
+                new TrendSource { ReadSamples = () => throw new InvalidOperationException("no history"), SamplesPerDay = 32 });
+            var result = TopicReader.Read(b.Build().GetTopic("t"));
+            Assert.Equal(5, (int)result["values"]["x"]);
+            Assert.Null(result["changeOverLast7Days"]);
+            Assert.Equal("x", (string)result["trendAvailableFor"][0]);
         }
 
         [Fact]

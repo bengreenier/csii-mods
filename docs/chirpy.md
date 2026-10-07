@@ -114,11 +114,17 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
   `statistics` topic (`Data/Sources/StatisticsSource.cs`), with ids like
   `stat.crimeRate`. It's registered from the statistics prefabs after each
   load, so DLC and mod statistics appear by themselves.
+  - That topic is **unlisted** (`listed: false`). It's too big to read whole:
+    about 150 series, cut at the cap in arbitrary order. So it's not in
+    `get_data`'s list, and `search` never returns it whole. Its metrics are
+    still found by `search` and followed by `get_trend`.
   - Curated metrics can carry the same history:
     `StatisticsSource.Trend(g, StatisticType.X)` (e.g. the city topic's
-    `population` and `money`, and the crime topic).
-  - Each `get_data` result lists `trendAvailableFor`, so a "is it growing?"
-    question can go on to `get_trend`.
+    `population` and `money`, the crime topic, births and mail).
+  - Each `get_data` result gives those metrics'
+    `changeOverLast7Days` (change and percent) and lists them under
+    `trendAvailableFor`. Small models answer "is it growing?" from the change
+    rather than calling `get_trend`, so it has to be in the first result.
 
 ### Adding data
 
@@ -153,19 +159,26 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
 `node Chirpy/tools/eval-tool-choice.mjs` asks a model the questions in
 `Chirpy/tools/eval-questions.json`, using the real prompt and tools from
 `tools.json`, at temperature 0. It reports which tool and topic the model
-picks first.
+picks first. Questions with a `followUp` also check a second turn: after the
+model reads the named topic, it gets a realistic canned result (with
+`changeOverLast7Days`). Its next step must be `get_trend` or an answer, and
+answers are printed so they can be checked by eye.
 - **Defaults:** Chirpy's downloaded runtime and the Qwen3 4B model. Override
   with `--server`, `--model`, `--tools` and `--min`.
 - **Load a city once** with the current build first, so `tools.json` is up to
   date.
 - **Each question** lists the acceptable choices.
-- **Baseline** on 2026-10-06, with 20 topics and 34 questions:
-  - Qwen3 4B: 33/34. The miss: "How old are my citizens?" was answered
-    without a tool.
-  - Qwen3 1.7B: 29/34. All five misses are `search` calls that still land on
-    the data. "tourists" and "imports" return the whole tourism and
-    resources topics through `BestTopic`; "homeless" and "export" return the
-    matching metrics.
+- **Baseline** on 2026-10-06, with 20 listed topics and 34 questions. These
+  are first-call rates; follow-ups are counted separately.
+  - Qwen3 4B: 33/34 on the first call, 3/3 follow-ups. The miss: "How old are
+    my citizens?" was answered without a tool.
+  - Qwen3 1.7B: 29/34 on the first call, 2/2 follow-ups. All five misses are
+    `search` calls that still land on the data:
+    - "tourists", "imports" and "weather" return the whole topic through
+      `BestTopic`;
+    - "homeless" and "export" return the matching metrics.
+  - Follow-up answers used the change correctly, e.g. "Residents have
+    increased by 410 in the last 7 days, which is a 3.4% rise."
 
 ## Game internals
 
