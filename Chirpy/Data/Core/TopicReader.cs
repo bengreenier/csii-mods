@@ -49,6 +49,11 @@ namespace Chirpy.Data
                 // Still reachable one by one through search.
                 result["omitted"] = omitted;
             }
+            // Tells the model which values get_trend can follow over time, so a
+            // "is it growing?" question can go on from here.
+            var withHistory = topic.Metrics.Where(m => m.Trend != null).Select(m => m.Id).Take(MaxArrayItems).ToList();
+            if (withHistory.Count > 0)
+                result["trendAvailableFor"] = new JArray(withHistory);
             return result;
         }
 

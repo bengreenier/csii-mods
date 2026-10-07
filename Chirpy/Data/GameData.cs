@@ -85,7 +85,11 @@ namespace Chirpy.Data
                 None = new[] { ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>() },
             });
             MilestoneQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<MilestoneData>());
+            // The Statistics panel's series, one prefab each.
+            StatisticsPrefabQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<StatisticsData>(), ComponentType.ReadOnly<PrefabData>());
         }
+
+        public readonly EntityQuery StatisticsPrefabQuery;
 
         public Entity CityEntity => City.City;
 
