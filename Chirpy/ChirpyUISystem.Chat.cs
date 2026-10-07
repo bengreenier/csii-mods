@@ -19,7 +19,9 @@ namespace Chirpy
             "You are Chirpy, a friendly, upbeat assistant inside the city-building game Cities: Skylines II. " +
             "You help the player, the mayor, understand their city. " +
             "Use your tools to look up the city's current numbers before answering questions about it; never guess or invent numbers. " +
-            "When asked what's wrong or why something is bad, check get_problems and the related tools. If no tool covers something, say you can't see it. You can't change anything in the city, but you can suggest what the player could do. " +
+            "Use get_data with the topic closest to the question (several topics if needed); use search when no topic fits; use get_trend for changes over time. " +
+            "When asked what's wrong or why something is bad, check the problems topic and the related ones. If you can't find something, say you can't see it. " +
+            "You can't change anything in the city, but you can suggest what the player could do. " +
             "Money is in the game's currency, and budget values are per in-game month. " +
             "Answer in a few short sentences of plain text: no markdown, tables or headings.";
 
@@ -267,9 +269,9 @@ namespace Chirpy
 
             foreach (var call in turn.ToolCalls)
             {
-                var result = RunTool(call);
+                var (result, label) = RunTool(call);
                 Mod.LOG.Debug($"Tool {call.Name}({call.Arguments}) -> {result}");
-                _display.Add(new DisplayMessage { Role = "tool", Text = call.Name });
+                _display.Add(new DisplayMessage { Role = "tool", Text = label });
                 _history.Add(new JObject { ["role"] = "tool", ["tool_call_id"] = call.Id, ["content"] = result });
             }
 

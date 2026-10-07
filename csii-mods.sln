@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BetterAssetMenu", "BetterAs
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chirpy", "Chirpy\Chirpy.csproj", "{3FD8DE43-4DEF-46A7-9890-4DBF0EAAFEFD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chirpy.Tests", "Chirpy.Tests\Chirpy.Tests.csproj", "{156E0E05-1AF3-4C21-920C-85FF545E0EC0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -38,6 +40,18 @@ Global
 		{3FD8DE43-4DEF-46A7-9890-4DBF0EAAFEFD}.Release|x64.Build.0 = Release|Any CPU
 		{3FD8DE43-4DEF-46A7-9890-4DBF0EAAFEFD}.Release|x86.ActiveCfg = Release|Any CPU
 		{3FD8DE43-4DEF-46A7-9890-4DBF0EAAFEFD}.Release|x86.Build.0 = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|x64.Build.0 = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Debug|x86.Build.0 = Debug|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|x64.ActiveCfg = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|x64.Build.0 = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|x86.ActiveCfg = Release|Any CPU
+		{156E0E05-1AF3-4C21-920C-85FF545E0EC0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

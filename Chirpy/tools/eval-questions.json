@@ -1,0 +1,28 @@
+[
+  { "question": "How is my city doing?", "expect": [{ "tool": "get_data", "topic": "city" }] },
+  { "question": "What problems does my city have?", "expect": [{ "tool": "get_data", "topic": "problems" }] },
+  { "question": "Why are my citizens unhappy?", "expect": [{ "tool": "get_data", "topic": "happiness" }, { "tool": "get_data", "topic": "problems" }] },
+  { "question": "Do I have enough jobs for educated people?", "expect": [{ "tool": "get_data", "topic": "employment" }] },
+  { "question": "Is my healthcare budget too low?", "expect": [{ "tool": "get_data", "topic": "services" }] },
+  { "question": "What policies do I have on?", "expect": [{ "tool": "get_data", "topic": "policies" }] },
+  { "question": "How many tourists are visiting?", "expect": [{ "tool": "get_data", "topic": "tourism" }] },
+  { "question": "Is it going to rain?", "expect": [{ "tool": "get_data", "topic": "weather" }] },
+  { "question": "How much crime is there?", "expect": [{ "tool": "search" }, { "tool": "get_data", "topic": "statistics" }, { "tool": "get_data", "topic": "crime" }] },
+  { "question": "Why is residential demand low?", "expect": [{ "tool": "get_data", "topic": "demand" }] },
+
+  { "question": "How much money do I have?", "expect": [{ "tool": "get_data", "topic": "city" }, { "tool": "get_data", "topic": "budget" }] },
+  { "question": "Am I making or losing money each month?", "expect": [{ "tool": "get_data", "topic": "budget" }, { "tool": "get_data", "topic": "city" }] },
+  { "question": "What are my tax rates?", "expect": [{ "tool": "get_data", "topic": "taxes" }] },
+  { "question": "How much do I still owe on my loan?", "expect": [{ "tool": "get_data", "topic": "loan" }] },
+  { "question": "Are there empty homes for people to move into?", "expect": [{ "tool": "get_data", "topic": "housing" }] },
+  { "question": "How old are my citizens?", "expect": [{ "tool": "get_data", "topic": "population" }] },
+  { "question": "How many homeless people are there?", "expect": [{ "tool": "get_data", "topic": "population" }, { "tool": "get_data", "topic": "housing" }] },
+  { "question": "Is my unemployment high?", "expect": [{ "tool": "get_data", "topic": "employment" }] },
+  { "question": "Do I produce enough electricity?", "expect": [{ "tool": "get_data", "topic": "electricity" }] },
+  { "question": "Is there a water shortage?", "expect": [{ "tool": "get_data", "topic": "water" }] },
+  { "question": "Which services cost me the most?", "expect": [{ "tool": "get_data", "topic": "services" }, { "tool": "get_data", "topic": "budget" }] },
+  { "question": "What season is it?", "expect": [{ "tool": "get_data", "topic": "weather" }] },
+  { "question": "Is my population growing?", "expect": [{ "tool": "get_trend" }] },
+  { "question": "How many bus passengers do I have?", "expect": [{ "tool": "search" }, { "tool": "get_data", "topic": "statistics" }, { "tool": "get_trend" }] },
+  { "question": "How far am I from the next milestone?", "expect": [{ "tool": "get_data", "topic": "city" }] }
+]

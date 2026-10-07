@@ -44,6 +44,13 @@ namespace Chirpy
             ResetConversation();
         }
 
+        protected override void OnGameLoadingComplete(Colossal.Serialization.Entities.Purpose purpose, GameMode mode)
+        {
+            base.OnGameLoadingComplete(purpose, mode);
+            // Bulk sources enumerate the loaded content's prefabs.
+            if (mode == GameMode.Game) RebuildCatalog();
+        }
+
         protected override void OnUpdate()
         {
             base.OnUpdate();

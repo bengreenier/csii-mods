@@ -18,22 +18,6 @@ import {
 import { useModalInput } from "mods/modal-input";
 import styles from "./chat-window.module.scss";
 
-// What the chat shows for each lookup the model makes (ChirpyUISystem.Tools.cs).
-const TOOL_LABELS: Record<string, string> = {
-    get_city_overview: "Checked the city overview",
-    get_demand: "Checked zoning demand",
-    get_budget: "Checked the budget",
-    get_utilities: "Checked electricity and water",
-    get_happiness_factors: "Checked what affects happiness",
-    get_statistic: "Checked a city statistic",
-    get_population_details: "Checked population details",
-    get_services: "Checked city services",
-    get_problems: "Checked the city's problems",
-    get_policies: "Checked policies",
-    get_tourism: "Checked tourism",
-    get_weather: "Checked the weather",
-};
-
 const SUGGESTIONS = ["How is my city doing?", "What problems does my city have?", "How is my budget?", "Why is residential demand low?"];
 
 // The chat window. It stays mounted while closed (its isolation hook must
@@ -144,7 +128,8 @@ const MessageRow = ({ message }: { message: Message }) => {
         case "user":
             return <div className={styles.user}>{lines(message.text)}</div>;
         case "tool":
-            return <div className={styles.tool}>{TOOL_LABELS[message.text] ?? `Used ${message.text}`}</div>;
+            // The C# side sends the line to show, e.g. "Checked the budget".
+            return <div className={styles.tool}>{message.text}</div>;
         case "error":
             return <div className={styles.error}>{lines(message.text)}</div>;
         default:

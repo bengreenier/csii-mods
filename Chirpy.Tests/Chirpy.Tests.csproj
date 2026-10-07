@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--Tests Chirpy's data catalog core (Chirpy/Data/Core), which has no game
+        references, so this builds and runs without the game (and in CI).
+        The mod itself targets net48 under the game's Mono; so do the tests.-->
+    <PropertyGroup>
+        <TargetFramework>net48</TargetFramework>
+        <LangVersion>9.0</LangVersion>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Chirpy\Data\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!--The game ships its own Newtonsoft.Json; its copy fails strong-name
+            validation on desktop .NET, so tests use the NuGet one (same API).-->
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+        <PackageReference Include="xunit" Version="2.9.2" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    </ItemGroup>
+
+</Project>

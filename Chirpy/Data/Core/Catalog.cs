@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Newtonsoft.Json.Linq;
+
+namespace Chirpy.Data
+{
+    // Everything Chirpy can look up, and the three generic tools the model
+    // uses to reach it. Adding data means adding topics or metrics; the
+    // tools and their schemas stay the same (docs/chirpy.md, "Adding data").
+    public sealed class Catalog
+    {
+        public const string GetDataTool = "get_data";
+        public const string GetTrendTool = "get_trend";
+        public const string SearchTool = "search";
+
+        private readonly Dictionary<string, Topic> _topicsById;
+        private readonly Dictionary<string, Metric> _metricsById;
+
+        public IReadOnlyList<Topic> Topics { get; }
+        public IEnumerable<Metric> Metrics => Topics.SelectMany(t => t.Metrics);
+
+        internal Catalog(List<Topic> topics)
+        {
+            Topics = topics;
+            _topicsById = topics.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+            _metricsById = topics.SelectMany(t => t.Metrics).ToDictionary(m => m.Id, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public Topic GetTopic(string id) => id != null && _topicsById.TryGetValue(id.Trim(), out var topic) ? topic : null;
+
+        public Metric FindMetric(string id) => id != null && _metricsById.TryGetValue(id.Trim(), out var metric) ? metric : null;
+
+        // The tools' JSON schemas (OpenAI "tools" format). get_data lists every
+        // topic so the model can pick one in a single call.
+        public JArray BuildToolSchemas()
+        {
+            var topicList = new StringBuilder();
+            foreach (var topic in Topics)
+                topicList.Append($"\n- {topic.Id}: {topic.Description}");
+
+            return new JArray
+            {
+                Tool(GetDataTool,
+                    "Look up the city's current numbers on one topic. Pick the topic closest to the question:" + topicList,
+                    new JObject
+                    {
+                        ["topic"] = new JObject { ["type"] = "string", ["enum"] = new JArray(Topics.Select(t => t.Id)) },
+                    },
+                    "topic"),
+                Tool(GetTrendTool,
+                    "How a city statistic changed over recent in-game days: its current value, the change, and a short series. " +
+                    "Use for questions about growth, decline or 'lately'. The metric is an id from get_data or search results, e.g. stat.population.",
+                    new JObject
+                    {
+                        ["metric"] = new JObject { ["type"] = "string" },
+                        ["days"] = new JObject { ["type"] = "integer", ["description"] = "How many in-game days back to look (default 7)." },
+                    },
+                    "metric"),
+                Tool(SearchTool,
+                    "Find any number the game tracks by keywords, when no get_data topic fits the question. Returns matching metrics with their current values and ids.",
+                    new JObject
+                    {
+                        ["text"] = new JObject { ["type"] = "string", ["description"] = "A few keywords, e.g. 'bus passengers' or 'garbage'." },
+                    },
+                    "text"),
+            };
+        }
+
+        private static JObject Tool(string name, string description, JObject properties, params string[] required) => new JObject
+        {
+            ["type"] = "function",
+            ["function"] = new JObject
+            {
+                ["name"] = name,
+                ["description"] = description,
+                ["parameters"] = new JObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = properties,
+                    ["required"] = new JArray(required),
+                },
+            },
+        };
+    }
+}
