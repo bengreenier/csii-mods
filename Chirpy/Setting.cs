@@ -13,8 +13,8 @@ namespace Chirpy
 {
     [FileLocation(nameof(Chirpy))]
     [SettingsUITabOrder(KSection)]
-    [SettingsUIGroupOrder(KAboutGroup, KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KDataGroup)]
-    [SettingsUIShowGroupName(KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KDataGroup)]
+    [SettingsUIGroupOrder(KAboutGroup, KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup)]
+    [SettingsUIShowGroupName(KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup)]
     [SettingsUIKeyboardAction(Mod.KToggleActionName, ActionType.Button, usages: new[] { Usages.kDefaultUsage, Usages.kToolUsage, Usages.kCancelableToolUsage, Usages.kDiscardableToolUsage })]
     public class Setting : ModSetting
     {
@@ -27,7 +27,7 @@ namespace Chirpy
         public const string KExternalGroup = "External";
         public const string KChatGroup = "Chat";
         public const string KKeybindingGroup = "KeyBinding";
-        public const string KDataGroup = "Data";
+        public const string KUtilitiesGroup = "Utilities";
 
         public Setting(IMod mod) : base(mod)
         {
@@ -113,6 +113,13 @@ namespace Chirpy
         [SettingsUISection(KSection, KLocalGroup)]
         public int Threads { get; set; }
 
+        // Minutes without use before the model server is stopped to free
+        // memory (Assistant.CheckIdle); 0 = never.
+        [SettingsUISlider(min = 0, max = 60, step = 5)]
+        [SettingsUIHideByCondition(typeof(Setting), nameof(IsExternal))]
+        [SettingsUISection(KSection, KLocalGroup)]
+        public int IdleMinutes { get; set; }
+
         // --- External server ---
 
         [SettingsUITextInput]
@@ -156,10 +163,24 @@ namespace Chirpy
             }
         }
 
-        // --- Downloads ---
+        // --- Utilities ---
 
         [SettingsUIButton]
-        [SettingsUISection(KSection, KDataGroup)]
+        [SettingsUIDisableByCondition(typeof(Setting), nameof(IsModelStopped))]
+        [SettingsUISection(KSection, KUtilitiesGroup)]
+        public bool StopModel
+        {
+            set
+            {
+                Mod.LOG.Info("Model stopped from the settings");
+                Assistant.Shutdown("The model was stopped from Chirpy's settings. Send a message or press Start to start it again.");
+            }
+        }
+
+        private static bool IsModelStopped() => !Assistant.IsRunning;
+
+        [SettingsUIButton]
+        [SettingsUISection(KSection, KUtilitiesGroup)]
         public bool OpenDataFolder
         {
             set
@@ -178,7 +199,7 @@ namespace Chirpy
 
         [SettingsUIButton]
         [SettingsUIConfirmation]
-        [SettingsUISection(KSection, KDataGroup)]
+        [SettingsUISection(KSection, KUtilitiesGroup)]
         public bool DeleteDownloads
         {
             set => Assistant.DeleteDownloads();
@@ -193,6 +214,7 @@ namespace Chirpy
             GpuOffload = GpuOffloadMode.Auto;
             ContextSize = 8192;
             Threads = 4;
+            IdleMinutes = 10;
             ExternalUrl = "http://127.0.0.1:11434/v1";
             ExternalModel = "";
             ExternalApiKey = "";
@@ -200,6 +222,7 @@ namespace Chirpy
         }
 
         // Everything that needs a server restart when it changes.
+        // (Not IdleMinutes: it's read live.)
         public string ConfigKey() => string.Join("|", Backend, Model, CustomModelPath, Accelerator, GpuOffload, ContextSize, Threads,
             ExternalUrl, ExternalModel, ExternalApiKey);
     }
@@ -225,7 +248,7 @@ namespace Chirpy
                 { _setting.GetOptionGroupLocaleID(Setting.KExternalGroup), "External server" },
                 { _setting.GetOptionGroupLocaleID(Setting.KChatGroup), "Chat" },
                 { _setting.GetOptionGroupLocaleID(Setting.KKeybindingGroup), "Key bindings" },
-                { _setting.GetOptionGroupLocaleID(Setting.KDataGroup), "Downloads" },
+                { _setting.GetOptionGroupLocaleID(Setting.KUtilitiesGroup), "Utilities" },
 
                 {
                     _setting.GetOptionLabelLocaleID(nameof(Setting.AboutText)),
@@ -282,6 +305,12 @@ namespace Chirpy
                 { _setting.GetOptionDescLocaleID(nameof(Setting.ToggleBinding)), "Opens or closes the chat in a city. While you're typing in the chat, a key that types a character (such as H without Ctrl) only types; Escape always closes it." },
                 { _setting.GetOptionLabelLocaleID(nameof(Setting.ResetBindings)), "Reset key bindings" },
                 { _setting.GetOptionDescLocaleID(nameof(Setting.ResetBindings)), "Set Chirpy's key bindings back to their defaults." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(Setting.IdleMinutes)), "Sleep after (minutes)" },
+                { _setting.GetOptionDescLocaleID(nameof(Setting.IdleMinutes)), "Stop the model after this many minutes without use, to give its memory back to the game. It starts again (in a few seconds) the next time you send a message. 0 keeps it running until you leave the game." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(Setting.StopModel)), "Stop the model now" },
+                { _setting.GetOptionDescLocaleID(nameof(Setting.StopModel)), "Stop the model (or a download or start in progress) right away and free its memory. It starts again the next time you send a message in the chat." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(Setting.OpenDataFolder)), "Open download folder" },
                 { _setting.GetOptionDescLocaleID(nameof(Setting.OpenDataFolder)), "Open the folder where Chirpy keeps llama.cpp, the models and the model server's log (ModsData/Chirpy in the game's data folder)." },
