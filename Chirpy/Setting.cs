@@ -12,9 +12,11 @@ using Game.Settings;
 namespace Chirpy
 {
     [FileLocation(nameof(Chirpy))]
-    [SettingsUITabOrder(KSection)]
-    [SettingsUIGroupOrder(KAboutGroup, KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup)]
-    [SettingsUIShowGroupName(KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup)]
+    [SettingsUITabOrder(KSection, KCreditsSection)]
+    [SettingsUIGroupOrder(KAboutGroup, KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup,
+        KCreditsLlamaGroup, KCreditsModelsGroup, KCreditsOtherGroup)]
+    [SettingsUIShowGroupName(KModelGroup, KLocalGroup, KExternalGroup, KChatGroup, KKeybindingGroup, KUtilitiesGroup,
+        KCreditsLlamaGroup, KCreditsModelsGroup, KCreditsOtherGroup)]
     [SettingsUIKeyboardAction(Mod.KToggleActionName, ActionType.Button, usages: new[] { Usages.kDefaultUsage, Usages.kToolUsage, Usages.kCancelableToolUsage, Usages.kDiscardableToolUsage })]
     public class Setting : ModSetting
     {
@@ -28,6 +30,12 @@ namespace Chirpy
         public const string KChatGroup = "Chat";
         public const string KKeybindingGroup = "KeyBinding";
         public const string KUtilitiesGroup = "Utilities";
+
+        // Credits tab: the software and models Chirpy downloads and runs.
+        public const string KCreditsSection = "Credits";
+        public const string KCreditsLlamaGroup = "CreditsLlama";
+        public const string KCreditsModelsGroup = "CreditsModels";
+        public const string KCreditsOtherGroup = "CreditsOther";
 
         public Setting(IMod mod) : base(mod)
         {
@@ -205,6 +213,20 @@ namespace Chirpy
             set => Assistant.DeleteDownloads();
         }
 
+        // --- Credits (text only; each is the property's label in LocaleEn) ---
+
+        [SettingsUIMultilineText]
+        [SettingsUISection(KCreditsSection, KCreditsLlamaGroup)]
+        public string CreditsLlamaText => string.Empty;
+
+        [SettingsUIMultilineText]
+        [SettingsUISection(KCreditsSection, KCreditsModelsGroup)]
+        public string CreditsModelsText => string.Empty;
+
+        [SettingsUIMultilineText]
+        [SettingsUISection(KCreditsSection, KCreditsOtherGroup)]
+        public string CreditsOtherText => string.Empty;
+
         public override void SetDefaults()
         {
             Backend = BackendMode.Local;
@@ -242,6 +264,34 @@ namespace Chirpy
             {
                 { _setting.GetSettingsLocaleID(), "Chirpy" },
                 { _setting.GetOptionTabLocaleID(Setting.KSection), "Main" },
+                { _setting.GetOptionTabLocaleID(Setting.KCreditsSection), "Credits" },
+
+                // Markup: no angle brackets, backslashes or blank lines (see the
+                // cs2-ui-modding skill); each line is a paragraph.
+                { _setting.GetOptionGroupLocaleID(Setting.KCreditsLlamaGroup), "llama.cpp" },
+                {
+                    _setting.GetOptionLabelLocaleID(nameof(Setting.CreditsLlamaText)),
+                    "Chirpy runs its models with **llama.cpp** by Georgi Gerganov and the ggml-org contributors, including the ggml tensor library. " +
+                    "It's open source under the MIT License: github.com/ggml-org/llama.cpp\n" +
+                    "Chirpy downloads an official llama.cpp release (build " + Runtime.Catalog.LlamaCppBuild + ") from GitHub and runs its llama-server program unchanged."
+                },
+
+                { _setting.GetOptionGroupLocaleID(Setting.KCreditsModelsGroup), "Models" },
+                {
+                    _setting.GetOptionLabelLocaleID(nameof(Setting.CreditsModelsText)),
+                    "**Qwen3** models (1.7B, 4B Instruct 2507 and 8B) by the Qwen team at Alibaba Cloud, under the Apache License 2.0: huggingface.co/Qwen\n" +
+                    "The 1.7B and 4B downloads are GGUF quantizations by **Unsloth** (huggingface.co/unsloth), also under the Apache License 2.0; the 8B is the Qwen team's own GGUF.\n" +
+                    "All models are downloaded from **Hugging Face**. Chirpy doesn't include or change them."
+                },
+
+                { _setting.GetOptionGroupLocaleID(Setting.KCreditsOtherGroup), "Also" },
+                {
+                    _setting.GetOptionLabelLocaleID(nameof(Setting.CreditsOtherText)),
+                    "The CPU build of llama.cpp includes the **LLVM OpenMP** runtime (Apache License 2.0 with LLVM Exceptions).\n" +
+                    "The CUDA build includes NVIDIA's **CUDA runtime** libraries, under NVIDIA's CUDA licence.\n" +
+                    "**Vulkan** GPU support uses the Vulkan driver already installed with your graphics card.\n" +
+                    "Thanks to Colossal Order and Paradox Interactive for Cities: Skylines II and its modding tools."
+                },
 
                 { _setting.GetOptionGroupLocaleID(Setting.KModelGroup), "Model" },
                 { _setting.GetOptionGroupLocaleID(Setting.KLocalGroup), "Local model (llama.cpp)" },
