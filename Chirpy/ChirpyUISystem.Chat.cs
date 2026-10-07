@@ -19,7 +19,7 @@ namespace Chirpy
             "You are Chirpy, a friendly, upbeat assistant inside the city-building game Cities: Skylines II. " +
             "You help the player, the mayor, understand their city. " +
             "Use your tools to look up the city's current numbers before answering questions about it; never guess or invent numbers. " +
-            "If no tool covers something, say you can't see it. You can't change anything in the city, but you can suggest what the player could do. " +
+            "When asked what's wrong or why something is bad, check get_problems and the related tools. If no tool covers something, say you can't see it. You can't change anything in the city, but you can suggest what the player could do. " +
             "Money is in the game's currency, and budget values are per in-game month. " +
             "Answer in a few short sentences of plain text: no markdown, tables or headings.";
 
@@ -187,7 +187,19 @@ namespace Chirpy
             var messages = (JArray)_history.DeepClone();
             var tools = _toolSchemas;
             var temperature = Mathf.Clamp(Mod.Settings?.Temperature ?? 0.4f, 0f, 1.5f);
-            _request = Task.Run(() => ChatClient.CompleteAsync(endpoint, messages, tools, temperature, OnStreamText, cts.Token));
+            // Counted as in flight so the idle shutdown never interrupts it.
+            Assistant.RequestStarted();
+            _request = Task.Run(async () =>
+            {
+                try
+                {
+                    return await ChatClient.CompleteAsync(endpoint, messages, tools, temperature, OnStreamText, cts.Token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    Assistant.RequestEnded();
+                }
+            });
         }
 
         // From the request's thread.

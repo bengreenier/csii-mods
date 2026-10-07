@@ -29,6 +29,12 @@ chat-window.tsx  -- triggers -->  ChirpyUISystem (main thread)
 - **Lifetime:** `JobObject` puts llama-server in a Windows job object with
   `KILL_ON_JOB_CLOSE`, so the server dies with the game even after a crash.
   `Mod.OnDispose` stops it on a normal exit. It runs at below-normal priority.
+- **Idle sleep:** a loaded model holds gigabytes of RAM or VRAM, so a timer
+  in `Assistant` (every 30 s, on a thread-pool thread) stops the local server
+  after `Setting.IdleMinutes` without use (default 10; 0 = never). Opening the
+  chat and every request mark use. A request in flight (`RequestStarted`/
+  `RequestEnded`) is never interrupted. The next message starts the server
+  again. Settings > Utilities > "Stop the model now" does the same on demand.
 - **Security:** the server listens only on 127.0.0.1, on a free port, with a
   random `--api-key` per start.
 
@@ -90,6 +96,17 @@ documented modding APIs; check them after a game update.
 | `ElectricityStatisticsSystem.{production, consumption, fulfilledConsumption, batteryCharge, batteryCapacity}` | utilities | Raw game units |
 | `WaterStatisticsSystem.{fresh,sewage}{Capacity, Consumption}`, `fulfilled*` | utilities | Raw game units |
 | `CitizenHappinessSystem.GetHappinessFactor(factor, HappinessFactorParameterData buffer, ref ComponentLookup<Locked>)` | happiness | `.x` is the value vanilla shows. Needs the `HappinessFactorParameterData` singleton |
+| `MilestoneData.{m_Index, m_XpRequried}` (sic) on milestone prefabs | overview | Next milestone = `m_AchievedMilestone + 1` |
+| `CountHouseholdDataSystem` (`ChildrenCount`... `HighlyEducatedCount`, `StudentCount`, `WorkableCitizenCount`, `CityWorkerCount`, `UnemploymentRate`, `HomelessCitizenCount`, `MovingInCitizenCount`, `MovingAwayHouseholdCount`) | population details | Last completed count; plain fields, no job to wait for |
+| `CountWorkplacesSystem.m_LastFreeWorkplaces/m_LastTotalWorkplaces` (`Game.Companies.Workplaces`) | population details | By education level |
+| `CountResidentialPropertySystem.FreeProperties/TotalProperties` (int3: low, medium, high density) | population details | |
+| Query `PrefabData + UIObjectData + ServiceData` | services | Vanilla `ServiceBudgetUISystem`'s query: the budget panel's services |
+| `CityServiceBudgetSystem.GetServiceBudget/GetServiceEfficiency/GetEstimatedServiceBudget(out upkeep)/GetServiceBuildings/GetNumberOfServiceBuildings/GetWorkersAndWorkplaces` | services | Upkeep is a positive cost. Buildings and workers are summed over the service's building prefabs |
+| Query `Icon + PrefabRef`, without `Deleted`/`Temp`, `m_ClusterLayer == Default` | problems | Notification icons. `Marker` (e.g. stops) and `Transaction` (money pop-ups) layers are skipped. Grouped by notification prefab |
+| Locale keys `Notifications.TITLE[...]`, `Policy.TITLE[...]`, `Services.NAME[...]` via `localizationManager.activeDictionary` | problems, policies, services | The player's language; falls back to the prefab name |
+| `DynamicBuffer<Game.Policies.Policy>` on the city, `PolicyFlags.Active` | policies | City-wide policies only (not district ones) |
+| `Game.City.Tourism` on the city (`m_CurrentTourists`, `m_AverageTourists`, `m_Attractiveness`, `m_Lodging` = used, total) | tourism | |
+| `ClimateSystem.{temperature, precipitation, cloudiness, isRaining, isSnowing, classification, currentSeasonName}` | weather | |
 
 Input handling reuses Better Asset Menu's fixes; see `game-internals.md`:
 - "Escape, Back and the pause menu": `isolateInput` and `modal-input.ts`.
@@ -119,6 +136,13 @@ Not covered by anything automated. Do these after changes:
    the chat. Exiting the game leaves no `llama-server.exe` in Task Manager.
 5. **Settings:** switching the model or the accelerator restarts the server
    on the next message. "Delete downloads" removes the files.
+6. **Sleep:** set "Sleep after" to 5, leave the chat closed for 5 minutes or
+   more: `Chirpy.Mod.log` says "Stopping the model after 5 minutes without
+   use" and `llama-server.exe` is gone. The next message starts it again.
+   Utilities > "Stop the model now" is greyed out while nothing runs.
+7. **New tools:** "What problems does my city have?" should name problems you
+   can see as icons (compare with the notification icons on the map), and
+   "How are my services?" should match the budget panel's service tab.
 
 Logs: `Chirpy.Mod.log` (setup, server command line, failures),
 `ModsData/Chirpy/logs/llama-server.log` (model loading, out-of-memory),

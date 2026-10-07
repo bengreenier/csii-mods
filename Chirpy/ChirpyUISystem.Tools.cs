@@ -69,7 +69,7 @@ namespace Chirpy
             _happinessParameterQuery = GetEntityQuery(ComponentType.ReadOnly<HappinessFactorParameterData>());
 
             AddTool("get_city_overview",
-                "The city's name, in-game date and time, population, money, average happiness and health (0-100), milestone, XP and simulation speed.",
+                "The city's name, in-game date and time, population, money, average happiness and health (0-100), milestone, XP and the XP the next milestone needs, and simulation speed.",
                 null, _ => CityOverview());
             AddTool("get_demand",
                 "Zoning demand for residential (low, medium, high density), commercial, industrial and office. Each value is 0-100; higher means more demand for new buildings of that zone. Also lists the top factors raising (+) or lowering (-) each demand.",
@@ -97,6 +97,7 @@ namespace Chirpy
                     ["required"] = new JArray("name"),
                 },
                 args => Statistic(args));
+            CreateCityTools();
 
             _toolSchemas = new JArray(_tools.Select(t => new JObject
             {
@@ -167,7 +168,11 @@ namespace Chirpy
             }
             result["balancePerMonth"] = _budgetSystem.GetBalance();
             if (EntityManager.TryGetComponent(city, out MilestoneLevel milestone))
+            {
                 result["milestone"] = milestone.m_AchievedMilestone;
+                var next = NextMilestoneXp(milestone.m_AchievedMilestone);
+                result["nextMilestoneXp"] = next.HasValue ? (JToken)next.Value : "all milestones reached";
+            }
             if (EntityManager.TryGetComponent(city, out XP xp))
                 result["xp"] = xp.m_XP;
             result["households"] = _cityStatisticsSystem.GetStatisticValue(StatisticType.HouseholdCount);

@@ -26,9 +26,15 @@ const TOOL_LABELS: Record<string, string> = {
     get_utilities: "Checked electricity and water",
     get_happiness_factors: "Checked what affects happiness",
     get_statistic: "Checked a city statistic",
+    get_population_details: "Checked population details",
+    get_services: "Checked city services",
+    get_problems: "Checked the city's problems",
+    get_policies: "Checked policies",
+    get_tourism: "Checked tourism",
+    get_weather: "Checked the weather",
 };
 
-const SUGGESTIONS = ["How is my city doing?", "How is my budget?", "Why is residential demand low?", "What's hurting happiness?"];
+const SUGGESTIONS = ["How is my city doing?", "What problems does my city have?", "How is my budget?", "Why is residential demand low?"];
 
 // The chat window. It stays mounted while closed (its isolation hook must
 // keep running briefly after closing; see modal-input.ts) and renders
@@ -216,10 +222,11 @@ const SetupCard = ({ chat }: { chat: Chat }) => {
                 </div>
             );
         default:
-            // Idle: opening the chat starts it, so this is after a cancel.
+            // Idle: opening the chat starts it, so this is after a cancel, the
+            // idle timeout or the settings' "Stop the model now".
             return (
                 <div className={styles.setup}>
-                    <div className={styles.setupText}>Chirpy is stopped.</div>
+                    <div className={styles.setupText}>{chat.message || "Chirpy is stopped."}</div>
                     <div className={styles.setupButtons}>
                         <Button variant="flat" className={styles.primaryButton} onSelect={retry}>
                             Start

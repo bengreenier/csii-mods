@@ -81,6 +81,8 @@ namespace Chirpy
         {
             var settings = Mod.Settings;
             if (settings == null) return;
+            MarkUsed();
+            EnsureIdleTimer();
 
             var key = settings.ConfigKey();
             lock (s_Lock)
@@ -154,10 +156,78 @@ namespace Chirpy
             EnsureStarted();
         }
 
-        public static void Shutdown()
+        // Stops the model server (or a download or start in progress). The
+        // message shows on the chat's "stopped" card; the next message or
+        // Start starts it again.
+        public static void Shutdown(string message = "")
         {
             StopServer();
-            lock (s_Lock) s_Status = new Status { Phase = Phase.Idle };
+            s_ConfigKey = null;
+            lock (s_Lock) s_Status = new Status { Phase = Phase.Idle, Message = message ?? "" };
+        }
+
+        // For the settings' "Stop the model" button: true while there's a local
+        // server running or on its way.
+        public static bool IsRunning
+        {
+            get
+            {
+                lock (s_Lock) return s_Server != null || s_Status.Phase == Phase.Starting || s_Status.Phase == Phase.Downloading;
+            }
+        }
+
+        // --- Idle shutdown ---
+        // A loaded model holds gigabytes of RAM or VRAM, so the local server is
+        // stopped after Setting.IdleMinutes without use. "Use" is marked when
+        // the chat opens and around every request; a request in flight is never
+        // interrupted.
+
+        private static readonly TimeSpan kIdleCheckInterval = TimeSpan.FromSeconds(30);
+        private static long s_LastUseTicks = DateTime.UtcNow.Ticks;
+        private static int s_RequestsInFlight;
+        private static Timer s_IdleTimer;
+
+        public static void MarkUsed() => Interlocked.Exchange(ref s_LastUseTicks, DateTime.UtcNow.Ticks);
+
+        public static void RequestStarted()
+        {
+            Interlocked.Increment(ref s_RequestsInFlight);
+            MarkUsed();
+        }
+
+        public static void RequestEnded()
+        {
+            Interlocked.Decrement(ref s_RequestsInFlight);
+            MarkUsed();
+        }
+
+        private static void EnsureIdleTimer()
+        {
+            if (s_IdleTimer == null)
+                s_IdleTimer = new Timer(_ => CheckIdle(), null, kIdleCheckInterval, kIdleCheckInterval);
+        }
+
+        // On a thread-pool thread.
+        private static void CheckIdle()
+        {
+            try
+            {
+                var minutes = Mod.Settings?.IdleMinutes ?? 0;
+                if (minutes <= 0 || Volatile.Read(ref s_RequestsInFlight) > 0) return;
+                lock (s_Lock)
+                {
+                    if (s_Server == null || s_Status.Phase != Phase.Ready) return;
+                }
+                var idle = DateTime.UtcNow - new DateTime(Interlocked.Read(ref s_LastUseTicks), DateTimeKind.Utc);
+                if (idle < TimeSpan.FromMinutes(minutes)) return;
+
+                Mod.LOG.Info($"Stopping the model after {minutes} minutes without use");
+                Shutdown($"Chirpy put the model to sleep after {minutes} minutes without use, to free memory. Send a message or press Start to wake it.");
+            }
+            catch (Exception e)
+            {
+                Mod.LOG.Error(e, "Idle check failed");
+            }
         }
 
         // Frees the disk space; the next chat offers the downloads again.
