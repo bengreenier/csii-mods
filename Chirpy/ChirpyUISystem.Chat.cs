@@ -67,10 +67,28 @@ namespace Chirpy
             AddBinding(new TriggerBinding<string>(kGroup, "send", Send));
             AddBinding(new TriggerBinding(kGroup, "stop", Stop));
             AddBinding(new TriggerBinding(kGroup, "newChat", ResetConversation));
-            AddBinding(new TriggerBinding(kGroup, "download", Assistant.Download));
+            AddBinding(new TriggerBinding(kGroup, "download", () =>
+            {
+                Assistant.Download();
+                ResendUnanswered();
+            }));
             AddBinding(new TriggerBinding(kGroup, "cancelSetup", Assistant.Cancel));
-            AddBinding(new TriggerBinding(kGroup, "retry", Assistant.Retry));
+            AddBinding(new TriggerBinding(kGroup, "retry", () =>
+            {
+                Assistant.Retry();
+                ResendUnanswered();
+            }));
             ResetConversation();
+        }
+
+        // A message sent while setup failed or was cancelled is still the last
+        // thing in the history: send it once the model is ready after all.
+        private void ResendUnanswered()
+        {
+            if (Busy || _history.Count == 0 || _history.Last.Value<string>("role") != "user") return;
+            _toolRounds = 0;
+            _waitingForModel = true;
+            _chatBinding.Update();
         }
 
         private void ResetConversation()
@@ -99,7 +117,11 @@ namespace Chirpy
         private void Stop()
         {
             _waitingForModel = false;
-            if (_request == null) return;
+            if (_request == null)
+            {
+                _chatBinding?.Update();
+                return;
+            }
             _requestCts?.Cancel();
             // Abandoned: observe its (cancellation) exception so it isn't reported as unobserved.
             _request.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
