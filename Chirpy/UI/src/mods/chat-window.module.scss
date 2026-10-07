@@ -1,0 +1,206 @@
+// Sizes are in game rem (about 1px at 1080p).
+
+$panel-bg: rgba(18, 26, 40, 0.94);
+$panel-border: rgba(255, 255, 255, 0.12);
+$text: rgba(255, 255, 255, 0.92);
+$muted: rgba(255, 255, 255, 0.55);
+$accent: rgb(87, 178, 255);
+$user-bg: rgba(87, 178, 255, 0.22);
+$assistant-bg: rgba(255, 255, 255, 0.07);
+$error: rgb(255, 120, 110);
+
+.panel {
+    position: absolute;
+    right: 24rem;
+    top: 110rem;
+    bottom: 150rem;
+    width: 560rem;
+    display: flex;
+    flex-direction: column;
+    background-color: $panel-bg;
+    border: 2rem solid $panel-border;
+    border-radius: 8rem;
+    color: $text;
+    font-size: 18rem;
+    pointer-events: auto;
+}
+
+// One cursor for the whole window: the game only re-evaluates the cursor on
+// mouse move, so content changing under a still mouse would leave it stale.
+.panel,
+.panel * {
+    cursor: default;
+}
+
+.panel input {
+    cursor: text;
+}
+
+.header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 10rem 12rem 10rem 18rem;
+    border-bottom: 2rem solid $panel-border;
+}
+
+.title {
+    flex: 1;
+    font-size: 20rem;
+    font-weight: bold;
+    color: $text;
+}
+
+.headerButton {
+    margin-left: 8rem;
+    padding: 6rem 12rem;
+    font-size: 16rem;
+}
+
+.messages {
+    flex: 1;
+    overflow-y: scroll;
+    padding: 12rem 18rem;
+}
+
+// Message bubbles.
+.user,
+.assistant,
+.error {
+    padding: 10rem 14rem;
+    margin-bottom: 10rem;
+    border-radius: 8rem;
+    line-height: 1.35;
+}
+
+.user {
+    margin-left: 70rem;
+    background-color: $user-bg;
+}
+
+.assistant {
+    margin-right: 40rem;
+    background-color: $assistant-bg;
+}
+
+.error {
+    margin-right: 40rem;
+    color: $error;
+    background-color: rgba(255, 120, 110, 0.1);
+}
+
+.gap {
+    height: 10rem;
+}
+
+.tool {
+    margin: 0 0 8rem 4rem;
+    font-size: 15rem;
+    color: $muted;
+}
+
+.thinking {
+    margin: 4rem 0 10rem 4rem;
+    font-size: 16rem;
+    color: $muted;
+}
+
+.welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.welcomeText {
+    margin-bottom: 10rem;
+    color: $text;
+}
+
+.suggestion {
+    margin-bottom: 8rem;
+    padding: 8rem 12rem;
+    font-size: 16rem;
+}
+
+.setup {
+    margin: 0 18rem 12rem 18rem;
+    padding: 14rem;
+    border-radius: 8rem;
+    background-color: $assistant-bg;
+}
+
+.setupText {
+    margin-bottom: 8rem;
+}
+
+.setupItem {
+    margin-left: 12rem;
+    margin-bottom: 4rem;
+    font-weight: bold;
+}
+
+.setupHint {
+    margin-top: 8rem;
+    font-size: 15rem;
+    color: $muted;
+}
+
+.errorText {
+    color: $error;
+}
+
+.setupButtons {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 12rem;
+}
+
+.primaryButton {
+    padding: 8rem 18rem;
+    font-size: 16rem;
+    background-color: $accent;
+    color: rgb(10, 20, 35);
+}
+
+.progressTrack {
+    height: 10rem;
+    border-radius: 5rem;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.progressBar {
+    height: 100%;
+    border-radius: 5rem;
+    background-color: $accent;
+}
+
+.footer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 12rem;
+    border-top: 2rem solid $panel-border;
+}
+
+.input {
+    flex: 1;
+    height: 42rem;
+    padding: 0 12rem;
+    font-size: 18rem;
+    color: $text;
+    background-color: rgba(0, 0, 0, 0.35);
+    border: 2rem solid $panel-border;
+    border-radius: 6rem;
+}
+
+.input:focus {
+    border-color: $accent;
+}
+
+.sendButton {
+    margin-left: 10rem;
+    padding: 0 18rem;
+    height: 42rem;
+    font-size: 16rem;
+}
