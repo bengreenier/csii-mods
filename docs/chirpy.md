@@ -106,6 +106,15 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
   exact system prompt and tool schemas, for the evaluation below.
 - **Chat labels:** the chat's grey "Checked ..." line comes from C#: the
   topic's `Title`, the metric's `Title` for trends, or the search text.
+- **History:** every series in the game's Statistics panel is a metric in the
+  `statistics` topic (`Data/Sources/StatisticsSource.cs`), with ids like
+  `stat.crimeRate`. It's registered from the statistics prefabs after each
+  load, so DLC and mod statistics appear by themselves.
+  - Curated metrics can carry the same history:
+    `StatisticsSource.Trend(g, StatisticType.X)` (e.g. the city topic's
+    `population` and `money`, and the crime topic).
+  - Each `get_data` result lists `trendAvailableFor`, so a "is it growing?"
+    question can go on to `get_trend`.
 
 ### Adding data
 
@@ -122,12 +131,18 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
    - Keep topics to roughly 5-15 values. Split rather than grow past the cap.
 3. **Many values at once:** enumerate the game's prefabs in a reader (as
    `services` and `problems` do), or register one metric per prefab when the
-   catalog is built.
-4. **Units:** pick the closest `Unit`. Use `Raw` when the game's unit isn't
+   catalog is built (as `StatisticsSource` does).
+   - Put the enumeration in its own method, called only with a real
+     `GameData`. Then declaring topics touches no game types, which the
+     schema-only build relies on.
+4. **A value the Statistics panel also graphs:** read it with
+   `StatisticsSource.Latest(g, type)`, and pass `StatisticsSource.Trend(g,
+   type)` so `get_trend` can follow it.
+5. **Units:** pick the closest `Unit`. Use `Raw` when the game's unit isn't
    known. Put anything else the model must know (per month, sign
    conventions) in the topic's `notes`.
-5. **Docs:** add each new game member to the table below.
-6. **Check:** re-run the evaluation below.
+6. **Docs:** add each new game member to the table below.
+7. **Check:** re-run the evaluation below.
 
 ### Evaluating tool choice
 
@@ -140,10 +155,11 @@ picks first.
 - **Load a city once** with the current build first, so `tools.json` is up to
   date.
 - **Each question** lists the acceptable choices.
-- **Baseline** on 2026-10-06, with the 16 phase-1 topics: 23/25 for both
-  Qwen3 4B and 1.7B. The misses were questions that need statistics ("How
-  much crime is there?", "Is my population growing?") and one `search` for
-  tourists.
+- **Baseline** on 2026-10-06, with 18 topics and 30 questions:
+  - Qwen3 4B: 30/30.
+  - Qwen3 1.7B: 25/30. Four of its misses are `search` calls (e.g. "tourists"),
+    which still return the right values. The fifth starts at the city topic
+    instead of `get_trend`; that topic lists `money` in `trendAvailableFor`.
 
 ## Game internals
 
@@ -179,6 +195,10 @@ of these are documented modding APIs; check them after a game update.
 | `DynamicBuffer<Game.Policies.Policy>` on the city, `PolicyFlags.Active` | policies | City-wide policies only (not district ones) |
 | `Game.City.Tourism` on the city (`m_CurrentTourists`, `m_AverageTourists`, `m_Attractiveness`, `m_Lodging` = used, total) | tourism | |
 | `ClimateSystem.{temperature, precipitation, cloudiness, isRaining, isSnowing, classification, currentSeasonName}` | weather | |
+| Query `StatisticsData + PrefabData`; `PrefabSystem.TryGetPrefab<StatisticsPrefab>` (`m_StatisticsType`, `m_CollectionType`, `m_UnitType`); `ParametricStatistic.GetParameters()/GetParameterName(int)` | statistics | One metric per series and parameter, as `StatisticsUISystem.CacheParameterChildren` lists them. `Trade` is left out: vanilla converts it with resource market prices |
+| `CityStatisticsSystem.CompleteWriters()`, `GetStatisticDataArrayLong(type, parameter)` | statistics, trends | Samples' `m_TotalValue`, oldest first, 32 per in-game day (`kUpdatesPerDay`). Vanilla's panel plots the same. `Wellbeing` and `Health` are sums: divided by the `Population` series, as `StatisticsUISystem.GetStatisticData` does |
+| Locale key `StatisticsPanel.STAT_TITLE[<prefab name + parameter name>]` | statistics | Metric titles; falls back to the split prefab name |
+| `StatisticType.{Population, Money, HouseholdCount, TouristCount, HomelessCount, Unemployed, CrimeRate, CrimeCount, EscapedArrestCount}` | city, population, employment, tourism, crime | Curated metrics with history |
 
 Input handling reuses Better Asset Menu's fixes; see `game-internals.md`:
 - "Escape, Back and the pause menu": `isolateInput` and `modal-input.ts`.
@@ -218,6 +238,14 @@ Not covered by anything automated. Do these after changes:
    grey lines show topic titles ("Checked the budget"). `Chirpy.Mod.log` has
    one "Data catalog: N topics, M metrics" line per city load and no "Metric
    ... failed" warnings.
+8. **Trends:**
+   - "Is my population growing?" and "Has crime gone up lately?": compare the
+     change Chirpy reports with the Statistics panel's graph over the same
+     days.
+   - "How many bus passengers do I have?" should find a `stat.` metric
+     through search. Its number should match the panel's latest point.
+   - After the first load, the M in "Data catalog" should be well over 100
+     (the statistics series).
 
 Logs: `Chirpy.Mod.log` (setup, server command line, failures),
 `ModsData/Chirpy/logs/llama-server.log` (model loading, out-of-memory),

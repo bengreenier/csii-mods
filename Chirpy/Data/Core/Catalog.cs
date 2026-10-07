@@ -51,7 +51,8 @@ namespace Chirpy.Data
                     "topic"),
                 Tool(GetTrendTool,
                     "How a city statistic changed over recent in-game days: its current value, the change, and a short series. " +
-                    "Use for questions about growth, decline or 'lately'. The metric is an id from get_data or search results, e.g. stat.population.",
+                    "Use for questions about growth, decline or 'lately'. The metric is an id starting with stat., taken from search results or get_data('statistics'); " +
+                    "if unsure, call search first.",
                     new JObject
                     {
                         ["metric"] = new JObject { ["type"] = "string" },

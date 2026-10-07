@@ -1,3 +1,4 @@
+using Chirpy.Data.Sources;
 using Colossal.Entities;
 using Game.City;
 using Game.Policies;
@@ -29,7 +30,8 @@ namespace Chirpy.Data.Topics
 
             b.Topic("tourism", "tourism",
                     "Tourists now and on average, the city's attractiveness, and hotel rooms used and total.")
-                .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => g.CityComponent<Tourism>().m_CurrentTourists)
+                .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => g.CityComponent<Tourism>().m_CurrentTourists,
+                    StatisticsSource.Trend(g, StatisticType.TouristCount), "tourists")
                 .Metric("averageTourists", "Average tourists", Unit.Count, () => g.CityComponent<Tourism>().m_AverageTourists)
                 .Metric("attractiveness", "How attractive the city is to tourists", Unit.Raw, () => g.CityComponent<Tourism>().m_Attractiveness)
                 // m_Lodging: x = rooms in use, y = all rooms.

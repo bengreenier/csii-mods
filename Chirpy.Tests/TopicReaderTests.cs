@@ -31,6 +31,21 @@ namespace Chirpy.Tests
         }
 
         [Fact]
+        public void Metrics_with_history_are_listed_for_get_trend()
+        {
+            var b = new CatalogBuilder();
+            b.Topic("t", "t", "t")
+                .Metric("withHistory", "Has history", Unit.Count, () => 1, new TrendSource { ReadSamples = () => new long[] { 1 }, SamplesPerDay = 32 })
+                .Metric("plain", "No history", Unit.Count, () => 2);
+            var result = TopicReader.Read(b.Build().GetTopic("t"));
+            Assert.Equal(new[] { "withHistory" }, result["trendAvailableFor"].Select(t => (string)t));
+
+            var none = new CatalogBuilder();
+            none.Topic("u", "u", "u").Metric("plain", "No history", Unit.Count, () => 2);
+            Assert.Null(TopicReader.Read(none.Build().GetTopic("u"))["trendAvailableFor"]);
+        }
+
+        [Fact]
         public void Long_lists_are_cut_with_a_count_of_the_rest()
         {
             var b = new CatalogBuilder();

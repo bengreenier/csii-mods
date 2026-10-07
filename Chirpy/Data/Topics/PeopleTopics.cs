@@ -1,3 +1,5 @@
+using Chirpy.Data.Sources;
+using Game.City;
 using Newtonsoft.Json.Linq;
 
 namespace Chirpy.Data.Topics
@@ -9,7 +11,9 @@ namespace Chirpy.Data.Topics
         public static void Register(CatalogBuilder b, GameData g)
         {
             b.Topic("population", "population details",
-                    "Residents by age group and education level, students, people moving in and away, homelessness.")
+                    "Residents (and whether that's growing), by age group and education level, students, people moving in and away, homelessness.")
+                .Metric("residents", "Residents", Unit.Count, () => g.CityComponent<Population>().m_Population,
+                    StatisticsSource.Trend(g, StatisticType.Population), "population")
                 .Metric("ages", "Residents by age group", Unit.Count, () => new JObject
                 {
                     ["children"] = g.Households.ChildrenCount,
@@ -28,7 +32,8 @@ namespace Chirpy.Data.Topics
                 .Metric("students", "Residents studying", Unit.Count, () => g.Households.StudentCount)
                 .Metric("movingInCitizens", "People on their way to move in", Unit.Count, () => g.Households.MovingInCitizenCount)
                 .Metric("movingAwayHouseholds", "Households moving away", Unit.Count, () => g.Households.MovingAwayHouseholdCount)
-                .Metric("homelessCitizens", "Homeless people", Unit.Count, () => g.Households.HomelessCitizenCount)
+                .Metric("homelessCitizens", "Homeless people", Unit.Count, () => g.Households.HomelessCitizenCount,
+                    StatisticsSource.Trend(g, StatisticType.HomelessCount), "homeless people")
                 .Metric("homelessnessRate", "Share of residents who are homeless", Unit.Percent, () => GameData.Round(g.Households.HomelessnessRate))
                 .Metric("touristCitizens", "Tourists staying in the city", Unit.Count, () => g.Households.TouristCitizenCount);
 
@@ -37,6 +42,8 @@ namespace Chirpy.Data.Topics
                 .Metric("workingAgeCitizens", "Residents who can work", Unit.Count, () => g.Households.WorkableCitizenCount)
                 .Metric("workers", "Residents with a job", Unit.Count, () => g.Households.CityWorkerCount)
                 .Metric("unemploymentRate", "Share of working-age residents without a job", Unit.Percent, () => GameData.Round(g.Households.UnemploymentRate))
+                .Metric("unemployed", "Residents without a job", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.Unemployed),
+                    StatisticsSource.Trend(g, StatisticType.Unemployed), "unemployed residents")
                 .Metric("commuterHouseholds", "Households commuting in from outside the city", Unit.Count, () => g.Households.CommuterHouseholdCount)
                 .Metric("freeJobs", "Open jobs by education level they need", Unit.Count, () => GameData.WorkplacesByEducation(g.Workplaces.m_LastFreeWorkplaces))
                 .Metric("totalJobs", "All jobs by education level they need", Unit.Count, () => GameData.WorkplacesByEducation(g.Workplaces.m_LastTotalWorkplaces));
