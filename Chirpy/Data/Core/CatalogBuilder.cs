@@ -11,9 +11,9 @@ namespace Chirpy.Data
     {
         private readonly List<Topic> _topics = new List<Topic>();
 
-        public TopicBuilder Topic(string id, string title, string description, string notes = null)
+        public TopicBuilder Topic(string id, string title, string description, string notes = null, bool listed = true)
         {
-            var topic = new Topic { Id = id, Title = title, Description = description, Notes = notes };
+            var topic = new Topic { Id = id, Title = title, Description = description, Notes = notes, Listed = listed };
             _topics.Add(topic);
             return new TopicBuilder(topic);
         }

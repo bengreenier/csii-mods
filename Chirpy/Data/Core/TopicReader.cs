@@ -46,15 +46,45 @@ namespace Chirpy.Data
             result["units"] = units;
             if (omitted.Count > 0)
             {
-                // Still reachable one by one through search.
-                result["omitted"] = omitted;
+                // Still reachable one by one through search. Capped like any list.
+                result["omitted"] = Cap(omitted);
             }
-            // Tells the model which values get_trend can follow over time, so a
-            // "is it growing?" question can go on from here.
-            var withHistory = topic.Metrics.Where(m => m.Trend != null).Select(m => m.Id).Take(MaxArrayItems).ToList();
+            // For values with history: their change over the last few in-game
+            // days, so "is it growing?" is answerable from this one call (small
+            // models tend to answer from what they have rather than call
+            // get_trend), and which ids get_trend can follow for more.
+            var withHistory = topic.Metrics.Where(m => m.Trend != null).Take(MaxArrayItems).ToList();
             if (withHistory.Count > 0)
-                result["trendAvailableFor"] = new JArray(withHistory);
+            {
+                var changes = new JObject();
+                foreach (var metric in withHistory)
+                {
+                    var change = RecentChange(metric, onError);
+                    if (change != null) changes[metric.Id] = change;
+                }
+                if (changes.Count > 0)
+                    result[$"changeOverLast{TrendSummary.DefaultDays}Days"] = changes;
+                result["trendAvailableFor"] = new JArray(withHistory.Select(m => m.Id));
+            }
             return result;
+        }
+
+        // {"change": n, "percent": p} over TrendSummary.DefaultDays, or null.
+        private static JToken RecentChange(Metric metric, Action<Metric, Exception> onError)
+        {
+            try
+            {
+                var summary = TrendSummary.Build(metric, metric.Trend.ReadSamples(), metric.Trend.SamplesPerDay, TrendSummary.DefaultDays);
+                if (summary["change"] == null) return null;
+                var change = new JObject { ["change"] = summary["change"] };
+                if (summary["changePercent"] != null) change["percent"] = summary["changePercent"];
+                return change;
+            }
+            catch (Exception e)
+            {
+                onError?.Invoke(metric, e);
+                return null;
+            }
         }
 
         // A metric's value with long lists cut, or {"error": ...}.

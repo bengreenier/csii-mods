@@ -9,7 +9,7 @@ namespace Chirpy.Data.Topics
         {
             // Passenger counts per transport type are Statistics panel series;
             // curated here for the common ones, all of them stay reachable
-            // through search and the statistics topic.
+            // through search.
             b.Topic("transport", "public transport and cycling",
                     "Passengers on buses, trams, subways, trains, taxis, ships, ferries and planes, and cycling: bikes on roads and bike paths, bike parking.",
                     "Passenger counts are the Statistics panel's (per in-game day for most); get_trend follows them.")

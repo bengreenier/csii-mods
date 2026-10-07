@@ -25,7 +25,8 @@ namespace Chirpy.Data.Sources
             var topic = b.Topic("statistics", "city statistics",
                 "Every series from the game's Statistics panel (crime, births and deaths, passengers by transport type, tourists, mail, " +
                 "workers by service, education...): latest values. For one specific number use search; for change over time use get_trend.",
-                "Latest sample of each statistic. Ids starting with stat. work with get_trend.");
+                "Latest sample of each statistic. Ids starting with stat. work with get_trend.",
+                listed: false);
 
             // Without a game (only the tool schemas wanted) the topic stays
             // empty. Kept in its own method so declaring the topic touches no

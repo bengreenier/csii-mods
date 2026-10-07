@@ -43,6 +43,7 @@ namespace Chirpy.Data
 
             var topicList = topics.ToList();
             var best = topicList
+                .Where(t => t.Listed)
                 .Select(t => (topic: t, score: TopicScore(t, words)))
                 .Where(x => x.score > 0)
                 .OrderByDescending(x => x.score)
@@ -95,7 +96,10 @@ namespace Chirpy.Data
         private static int Score(Metric metric, List<string> words)
         {
             var nameWords = Words(metric.Id + " " + SplitCamel(metric.Id) + " " + metric.Title).ToList();
-            var otherWords = Words(metric.Description + " " + metric.Topic?.Id + " " + metric.Topic?.Description).ToList();
+            // The topic's id and title, not its description: a catch-all
+            // topic's description names everything in it, which would make
+            // every one of its metrics match.
+            var otherWords = Words(metric.Description + " " + metric.Topic?.Id + " " + metric.Topic?.Title).ToList();
             var score = 0;
             foreach (var word in words)
             {

@@ -122,7 +122,7 @@ namespace Chirpy
             var topic = _catalog.GetTopic(topicId);
             if (topic == null)
             {
-                var ids = string.Join(", ", _catalog.Topics.Select(t => t.Id));
+                var ids = string.Join(", ", _catalog.ListedTopics.Select(t => t.Id));
                 return (Error($"Unknown topic '{topicId}'. Topics: {ids}."), "Couldn't look that up");
             }
             var result = TopicReader.Read(topic, LogMetricError);
@@ -169,7 +169,7 @@ namespace Chirpy
                 return (result.ToString(Formatting.None), $"Checked {topic.Title}");
             }
             if (matches.Count == 0)
-                return (Error($"Nothing matches '{text}'. Try other words, or get_data with one of: {string.Join(", ", _catalog.Topics.Select(t => t.Id))}."), label);
+                return (Error($"Nothing matches '{text}'. Try other words, or get_data with one of: {string.Join(", ", _catalog.ListedTopics.Select(t => t.Id))}."), label);
 
             var results = new JArray(matches.Select(m => new JObject
             {
