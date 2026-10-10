@@ -2,6 +2,14 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BetterAssetMenu", "BetterAssetMenu\BetterAssetMenu.csproj", "{4624F52D-9645-4550-9BDF-F07988373F2F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Omnibar", "Omnibar\Omnibar.csproj", "{F6C43079-1D2A-4A4C-8441-E5DC27FDEACC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Omnibar.Plugin", "Omnibar.Plugin\Omnibar.Plugin.csproj", "{D656FC52-6498-4BFE-9A63-B876322DA8D5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Omnibar.Plugin.ColossalAssets", "Omnibar.Plugin.ColossalAssets\Omnibar.Plugin.ColossalAssets.csproj", "{6948105B-DD6E-4F07-AB45-8D0C0053BA8B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Omnibar.Core", "Omnibar.Core\Omnibar.Core.csproj", "{0B8781DC-AD71-4E80-B661-9DB7946A3768}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +20,21 @@ Global
 		{4624F52D-9645-4550-9BDF-F07988373F2F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4624F52D-9645-4550-9BDF-F07988373F2F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4624F52D-9645-4550-9BDF-F07988373F2F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6C43079-1D2A-4A4C-8441-E5DC27FDEACC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6C43079-1D2A-4A4C-8441-E5DC27FDEACC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6C43079-1D2A-4A4C-8441-E5DC27FDEACC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6C43079-1D2A-4A4C-8441-E5DC27FDEACC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D656FC52-6498-4BFE-9A63-B876322DA8D5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D656FC52-6498-4BFE-9A63-B876322DA8D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D656FC52-6498-4BFE-9A63-B876322DA8D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D656FC52-6498-4BFE-9A63-B876322DA8D5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6948105B-DD6E-4F07-AB45-8D0C0053BA8B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6948105B-DD6E-4F07-AB45-8D0C0053BA8B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6948105B-DD6E-4F07-AB45-8D0C0053BA8B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6948105B-DD6E-4F07-AB45-8D0C0053BA8B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0B8781DC-AD71-4E80-B661-9DB7946A3768}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0B8781DC-AD71-4E80-B661-9DB7946A3768}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0B8781DC-AD71-4E80-B661-9DB7946A3768}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0B8781DC-AD71-4E80-B661-9DB7946A3768}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
