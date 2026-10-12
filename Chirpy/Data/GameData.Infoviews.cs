@@ -60,16 +60,18 @@ namespace Chirpy.Data
                 new[] { ComponentType.ReadOnly<PropertyRenter>(), ComponentType.ReadOnly<Household>(), ComponentType.ReadOnly<HouseholdCitizen>() },
                 new[] { ComponentType.ReadOnly<PropertySeeker>(), ComponentType.ReadOnly<TouristHousehold>(), ComponentType.ReadOnly<CommuterHousehold>(), ComponentType.ReadOnly<MovingAway>() });
             HospitalQuery = Query(
-                new[] { ComponentType.ReadOnly<Game.Buildings.Hospital>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PrefabRef>(), ComponentType.ReadOnly<Patient>() },
+                new[] { ComponentType.ReadOnly<Game.Buildings.Hospital>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<ServiceDispatch>(), ComponentType.ReadOnly<PrefabRef>(), ComponentType.ReadOnly<Patient>() },
                 NotTempOrDeleted);
             DeathcareQuery = Query(
-                new[] { ComponentType.ReadOnly<Game.Buildings.DeathcareFacility>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PrefabRef>() },
+                new[] { ComponentType.ReadOnly<Game.Buildings.DeathcareFacility>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<ServiceDispatch>(), ComponentType.ReadOnly<PrefabRef>(), ComponentType.ReadOnly<Patient>() },
                 NotTempOrDeleted);
             SchoolQuery = Query(
                 new[] { ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Game.Buildings.School>(), ComponentType.ReadOnly<Game.Buildings.Student>(), ComponentType.ReadOnly<PrefabRef>() },
                 NotTempOrDeleted);
+            // ServiceDispatch as in the view: without it, garbage processing
+            // came out 250,000 higher than the view's in a 59k city (2026-10-11).
             GarbageFacilityQuery = Query(
-                new[] { ComponentType.ReadOnly<Game.Buildings.GarbageFacility>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PrefabRef>() },
+                new[] { ComponentType.ReadOnly<Game.Buildings.GarbageFacility>(), ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<ServiceDispatch>(), ComponentType.ReadOnly<PrefabRef>() },
                 NotTempOrDeleted);
             // Owner excluded: a station's sub-buildings aren't counted twice.
             PoliceStationQuery = Query(
@@ -171,12 +173,15 @@ namespace Chirpy.Data
         public int BufferLength<T>(Entity entity) where T : unmanaged, IBufferElementData =>
             EntityManager.TryGetBuffer(entity, true, out DynamicBuffer<T> buffer) ? buffer.Length : 0;
 
-        // The name the game shows for an entity (building, line, citizen...).
-        public string Name(Entity entity)
+        // The name the game shows for an entity (building, line, citizen...),
+        // rendered as the UI renders NameSystem names. GetRenderedLabelName
+        // isn't used: it returns raw locale ids (Assets.NAME[...]) and tool
+        // names for lines ("Bus Line Tool").
+        public string Name(Entity entity, bool omitBrand = false)
         {
             try
             {
-                return entity != Entity.Null && EntityManager.Exists(entity) ? Names.GetRenderedLabelName(entity) : "";
+                return entity != Entity.Null && EntityManager.Exists(entity) ? NameRenderer.Render(Names.GetName(entity, omitBrand)) : "";
             }
             catch (System.Exception)
             {

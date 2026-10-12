@@ -241,6 +241,29 @@ way the view does when it's open. Each topic's code names its source system.
 - **Cost:** the healthcare and pollution topics walk every resident
   household on the main thread when asked. That's fine for a tool call
   (the views do the same in a job). It wouldn't be fine every frame.
+- **Names:** `GameData.Name` renders `NameSystem.GetName` the way the UI
+  renders names (`Data/NameRenderer.cs`).
+  `NameSystem.GetRenderedLabelName` returns raw locale ids
+  (`Assets.NAME[Commercial_GasStation]`) and tool prefab names for lines
+  ("Bus Line Tool"), so it isn't used.
+- **Verified in the game on 2026-10-11** in a 59k-population save
+  (Buckfast), paused, each vanilla view refreshed by running the simulation
+  for a few seconds with it open:
+  - **exact matches:** healthcare (7 values), schools (8), garbage (after
+    adding `ServiceDispatch` to the facility queries, as vanilla's are), jail,
+    prison and criminal counts, traffic flow, parking spaces;
+  - **timing only:** average crime probability and parked cars move with
+    every simulation tick;
+  - **pollution:** vanilla rounds the average penalty down to an integer
+    (noise 1 of 20), while Chirpy keeps the fraction (7 of 100);
+  - **parking income:** Chirpy reports the budget's parking income, and the
+    roads view shows the parking-income statistic.
+
+  Lines show the game's names ("Bus line 3"), and chirps show real text with
+  citizen and business names filled in.
+  - **Why the refresh matters:** with the simulation paused, a view keeps its
+    values from the moment the city loaded. Its `UIUpdateState` only
+    advances with simulation frames.
 
 | Member | Topic | Notes |
 |---|---|---|
@@ -253,7 +276,9 @@ way the view does when it's open. Each topic's code names its source system.
 | `Game.Buildings.PoliceStation` / `Prison` (without `Owner`) + `Occupant` buffer; `PoliceStationData.m_JailCapacity`, `PrisonData.m_PrisonerCapacity`; `CrimeProducer.m_Crime`; `Criminal.m_Flags` (`Prisoner`/`Sentenced`, `Arrested`) | crime | `PoliceInfoviewUISystem` |
 | `AirPollutionSystem/GroundPollutionSystem/NoisePollutionSystem.GetMap(true, out deps)` (deps completed); `CitizenHappinessSystem.Get{Air,Ground}PollutionBonuses/GetNoiseBonuses`; `CitizenHappinessParameterData.m_Max{AirAndGround,Noise}PollutionBonus`; `WaterConsumer.{m_FulfilledFresh, m_Pollution}` | pollution | Average happiness penalty at homes, scaled to 0-100 of the maximum. Water: polluted share of delivered water |
 | `Game.Triggers.Chirp.{m_Sender, m_CreationFrame, m_Likes}`; `RandomLocalizationIndex` + prefab `RandomLocalization.m_LocalizationID` via `LocalizationUtils.AppendIndex`; `ChirpEntity` links; `NameSystem.GetRenderedLabelName` | chirper | Text placeholders `{LINK_n}` are filled with the linked names (the format is assumed from the UI bundle's `LINK_1` arguments) |
-| Roads `Aggregated + Edge + Road` (without `Native`); `NetUtils.GetTrafficFlowSpeed(Road)` | traffic | float4 = 00:00, 06:00, 12:00, 18:00, as the view's chart |
+| Roads `Aggregated + Edge + Road` (without `Native`); `NetUtils.GetTrafficFlowSpeed(Road)` | traffic | float4 = 00:00, 06:00, 12:00, 18:00, as the view's chart. No roads: an error, not 0% (which reads as gridlock) |
+| `ServiceDispatch` in the hospital, deathcare and garbage queries | healthcare, garbage | As vanilla's. Leaving it out counted an extra garbage facility (+250,000 processing in Buckfast) |
+| `NameSystem.GetName(entity, omitBrand)` + `NameSystem.Name.Write` | lines, chirper | Rendered like the UI's names code: custom / localized / formatted with `{KEY}` arguments |
 | `CarParkingFacility` / `CarParking` with `SubLane`/`SubNet`/`SubObject`; `ParkingLane` (skip `VirtualLane`), `ParkingLaneData.m_SlotInterval`, `NetUtils.GetParkingSlotCount`, `LaneObject` + `ParkedCar`, `GarageLane.{m_VehicleCapacity, m_VehicleCount}` | traffic | `RoadsInfoviewUISystem.UpdateParkingJob` |
 | Lines `Route + TransportLine + RouteWaypoint + PrefabRef`; `TransportUIUtils.GetSortedLines` (`UITransportLineData`) | lines | A static helper that reads the route entities; not a binding |
 | `CityServiceBudgetSystem.GetIncome(IncomeSource.FeeParking)` | traffic | Parking fee income |

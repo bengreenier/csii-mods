@@ -43,8 +43,10 @@ namespace Chirpy.Data.Topics
                 foreach (var road in roads)
                     sum += NetUtils.GetTrafficFlowSpeed(road) * 100f;
             }
+            // An average of nothing would read as 0% (= gridlock).
+            if (count == 0) throw new System.InvalidOperationException("The city has no roads yet.");
             // The info view's chart labels the four samples 00:00, 06:00, 12:00, 18:00.
-            var average = count > 0 ? sum / count : float4.zero;
+            var average = sum / count;
             return new JObject
             {
                 ["00:00"] = GameData.Round(average.x, 0),

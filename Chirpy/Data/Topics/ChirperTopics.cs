@@ -70,7 +70,7 @@ namespace Chirpy.Data.Topics
             return kLink.Replace(text, match =>
             {
                 var index = int.Parse(match.Groups[1].Value) - 1;
-                return links.IsCreated && index >= 0 && index < links.Length ? g.Name(links[index].m_Entity) : "";
+                return links.IsCreated && index >= 0 && index < links.Length ? g.Name(links[index].m_Entity, omitBrand: true) : "";
             });
         }
     }
