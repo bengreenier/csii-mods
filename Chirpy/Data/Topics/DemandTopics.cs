@@ -10,6 +10,7 @@ namespace Chirpy.Data.Topics
                     "Demand for new residential (low, medium, high density), commercial, industrial and office buildings, and the factors raising or lowering each.",
                     "Each demand is 0-100 (higher = more wanted). Factors: positive raises demand, negative lowers it. " +
                     "These are the game's targets; the demand bars in the game ease toward them, so they can briefly differ.")
+                .Keywords("zone", "zones", "zoning", "build", "demand", "growth")
                 .Metric("residentialLow", "Low-density residential demand and factors", Unit.Mixed,
                     () => GameData.Zone(g.ResidentialDemand.buildingDemand.x, g.ResidentialDemand.GetLowDensityDemandFactors(out var deps), deps))
                 .Metric("residentialMedium", "Medium-density residential demand and factors", Unit.Mixed,

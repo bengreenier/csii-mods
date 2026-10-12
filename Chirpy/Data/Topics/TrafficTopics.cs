@@ -27,6 +27,7 @@ namespace Chirpy.Data.Topics
                     "How freely traffic flows across the day (traffic jams), and car parking spaces used vs total, plus parking fee income.",
                     "Traffic flow is percent of free-flowing speed averaged over all streets: 100 = no congestion, low values mean jams. " +
                     "Parking near 100% used means drivers struggle to park. Notification icons for traffic jams are in the problems topic.")
+                .Keywords("traffic", "jam", "jams", "congestion", "congested", "cars", "parking", "park", "roads")
                 .Metric("trafficFlow", "Average traffic flow at midnight, 6:00, noon and 18:00", Unit.Percent, () => Flow(g))
                 .Metric("carParkingSpaces", "Car parking spaces (lots, garages and streets)", Unit.Count, () => ReadParking(g).Spaces)
                 .Metric("parkedCars", "Cars parked in those spaces", Unit.Count, () => ReadParking(g).Parked)

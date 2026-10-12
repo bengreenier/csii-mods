@@ -14,6 +14,7 @@ namespace Chirpy.Data.Topics
                     "Average happiness and every factor raising or lowering happiness (services, pollution, taxes, crime...), strongest first.",
                     "Factors: positive raises happiness, negative lowers it.")
                 // Same source as vanilla's happiness bar (city also has it, under averageHappiness).
+                .Keywords("happy", "unhappy", "happiness", "mood", "satisfied", "content", "angry")
                 .Metric("happinessNow", "Average citizen happiness", Unit.Score0To100, () => g.CityComponent<Population>().m_AverageHappiness)
                 .Metric("happinessFactors", "Each factor's effect on happiness", Unit.Mixed, () =>
                 {

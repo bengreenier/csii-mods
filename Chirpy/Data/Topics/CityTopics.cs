@@ -11,6 +11,7 @@ namespace Chirpy.Data.Topics
         {
             b.Topic("city", "the city overview",
                     "Overview: name, date, population, money, average happiness and health, milestone and XP, simulation speed. Start here for 'how is my city doing'.")
+                .Keywords("overview", "doing", "overall", "milestone", "xp", "speed", "treasury", "cash", "funds", "rich", "broke", "summary")
                 .Metric("cityName", "The city's name", Unit.Text, () => g.CityConfiguration.cityName)
                 .Metric("dateTime", "In-game date and time", Unit.Text, () => g.Time.GetCurrentDateTime().ToString("yyyy-MM-dd HH:mm"))
                 .Metric("population", "Residents", Unit.Count, () => g.CityComponent<Population>().m_Population,

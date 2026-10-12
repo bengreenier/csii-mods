@@ -18,6 +18,11 @@ namespace Chirpy.Data
         // but their metrics are searchable and work with get_trend.
         public bool Listed = true;
 
+        // Extra words that route a question here (Router), for everyday
+        // phrasings the description doesn't use: "rain" for weather, "unhappy"
+        // for happiness. Not sent to the model.
+        public readonly List<string> Keywords = new List<string>();
+
         public readonly List<Metric> Metrics = new List<Metric>();
     }
 }

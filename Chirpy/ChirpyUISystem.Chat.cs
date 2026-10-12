@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Chirpy.Chat;
+using Chirpy.Data;
 using Colossal.UI.Binding;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -15,15 +16,7 @@ namespace Chirpy
     // from OnUpdate.
     public partial class ChirpyUISystem
     {
-        private const string kSystemPrompt =
-            "You are Chirpy, a friendly, upbeat assistant inside the city-building game Cities: Skylines II. " +
-            "You help the player, the mayor, understand their city. " +
-            "Use your tools to look up the city's current numbers before answering questions about it; never guess or invent numbers. " +
-            "Use get_data with the topic closest to the question (several topics if needed); use search when no topic fits; for questions about growth, decline or change over time (growing, shrinking, lately), use get_trend with a metric id such as population, money or one found by search. " +
-            "When asked what's wrong or why something is bad, check the problems topic and the related ones. If you can't find something, say you can't see it. " +
-            "You can't change anything in the city, but you can suggest what the player could do. " +
-            "Money is in the game's currency, and budget values are per in-game month. " +
-            "Answer in a few short sentences of plain text: no markdown, tables or headings.";
+        // The system prompt is Data/Core/Prompt.cs (shared with Chirpy.Eval).
 
         // Most model calls per player message, so a model that keeps calling
         // tools can't loop forever.
@@ -97,7 +90,7 @@ namespace Chirpy
         {
             Stop();
             _display.Clear();
-            _history = new JArray { new JObject { ["role"] = "system", ["content"] = kSystemPrompt } };
+            _history = new JArray { new JObject { ["role"] = "system", ["content"] = Prompt.System } };
             _chatBinding?.Update();
         }
 
@@ -110,6 +103,21 @@ namespace Chirpy
             _history.Add(new JObject { ["role"] = "user", ["content"] = text });
             TrimHistory();
             _toolRounds = 0;
+            // A question about the selection with nothing selected has one right
+            // answer; giving it here keeps the model from answering about
+            // something else ("this road" from city-wide traffic, 2026-10-11).
+            if (AsksAboutMissingSelection(text))
+            {
+                const string reply = "Nothing is selected in the game right now. Click the building, road, line or person you mean, then ask me again.";
+                _display.Add(new DisplayMessage { Role = "assistant", Text = reply });
+                _history.Add(new JObject { ["role"] = "assistant", ["content"] = reply });
+                _chatBinding.Update();
+                return;
+            }
+
+            // Look up what the question clearly needs before the model runs; if
+            // nothing was routed, the first model call must look something up.
+            _requireToolNext = !Prefetch(text);
             _waitingForModel = true;
             Assistant.EnsureStarted();
             _chatBinding.Update();
@@ -178,10 +186,65 @@ namespace Chirpy
             }
         }
 
+        // Set by Send when no lookup was routed: the next model call must call
+        // a tool, so the model can't answer from nothing ("I can't see that").
+        private bool _requireToolNext;
+
+        private bool AsksAboutMissingSelection(string question)
+        {
+            if (_catalog == null || _gameData == null || !_gameData.HasCity) return false;
+            if (_gameData.SelectedInfo.selectedEntity != Unity.Entities.Entity.Null) return false;
+            // Only when clearly about the selection: a plain "here" may mean the city.
+            if (!Router.ClearlyAboutSelection(question)) return false;
+            var lookups = Router.Route(_catalog, question, false, Chirpy.Data.Things.Finder.Names(_gameData));
+            return lookups.Count > 0 && lookups[0].Tool == Catalog.DescribeTool && lookups[0].Argument == Catalog.SelectedTarget;
+        }
+
+        // Router (Data/Core/Router.cs): the lookups the question clearly needs,
+        // run now and added to the history as tool calls the model can see.
+        // False when nothing was routed (or no city is loaded).
+        private bool Prefetch(string question)
+        {
+            if (_catalog == null || _gameData == null || !_gameData.HasCity) return false;
+            var hasSelection = _gameData.SelectedInfo.selectedEntity != Unity.Entities.Entity.Null;
+            var lookups = Router.Route(_catalog, question, hasSelection, Chirpy.Data.Things.Finder.Names(_gameData));
+            if (lookups.Count == 0) return false;
+
+            var calls = new JArray();
+            var results = new List<JObject>();
+            for (var i = 0; i < lookups.Count; i++)
+            {
+                var call = new ToolCall
+                {
+                    Id = $"routed_{_history.Count}_{i}",
+                    Name = lookups[i].Tool,
+                    Arguments = new JObject { [lookups[i].ArgumentName] = lookups[i].Argument }.ToString(Newtonsoft.Json.Formatting.None),
+                };
+                calls.Add(new JObject
+                {
+                    ["id"] = call.Id,
+                    ["type"] = "function",
+                    ["function"] = new JObject { ["name"] = call.Name, ["arguments"] = call.Arguments },
+                });
+                var (result, label) = RunTool(call);
+                Mod.LOG.Debug($"Routed {call.Name}({call.Arguments}) -> {result}");
+                _display.Add(new DisplayMessage { Role = "tool", Text = label });
+                results.Add(new JObject { ["role"] = "tool", ["tool_call_id"] = call.Id, ["content"] = result });
+            }
+            _history.Add(new JObject { ["role"] = "assistant", ["content"] = "", ["tool_calls"] = calls });
+            foreach (var result in results) _history.Add(result);
+            return true;
+        }
+
         private void BeginRequest()
         {
             var endpoint = Assistant.Endpoint;
             if (endpoint == null) return;
+
+            // Only llama-server is known to support "required"; external
+            // servers get the default.
+            var toolChoice = _requireToolNext && Mod.Settings?.Backend != Setting.BackendMode.External ? "required" : null;
+            _requireToolNext = false;
 
             lock (_streamLock) _stream.Clear();
             var cts = new CancellationTokenSource();
@@ -195,7 +258,7 @@ namespace Chirpy
             {
                 try
                 {
-                    return await ChatClient.CompleteAsync(endpoint, messages, tools, temperature, OnStreamText, cts.Token).ConfigureAwait(false);
+                    return await ChatClient.CompleteAsync(endpoint, messages, tools, temperature, OnStreamText, cts.Token, toolChoice).ConfigureAwait(false);
                 }
                 finally
                 {

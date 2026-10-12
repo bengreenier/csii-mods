@@ -12,6 +12,7 @@ namespace Chirpy.Data.Topics
         {
             b.Topic("population", "population details",
                     "Residents (and whether that's growing), births and deaths, by age group and education level, students, people moving in and away, homelessness.")
+                .Keywords("old", "age", "ages", "young", "kids", "children", "teens", "adults", "seniors", "elderly", "births", "born", "deaths", "died", "homeless", "homelessness", "moving")
                 .Metric("residents", "Residents", Unit.Count, () => g.CityComponent<Population>().m_Population,
                     StatisticsSource.Trend(g, StatisticType.Population), "population")
                 .Metric("births", "Births (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.BirthRate),
@@ -47,6 +48,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("employment", "jobs and workers",
                     "Workers, unemployment rate, and free and total jobs by education level. For 'are there enough jobs/workers'.")
+                .Keywords("job", "jobs", "unemployed", "unemployment", "workers", "work", "workforce", "employment")
                 .Metric("workingAgeCitizens", "Residents who can work", Unit.Count, () => g.Households.WorkableCitizenCount)
                 .Metric("workers", "Residents with a job", Unit.Count, () => g.Households.CityWorkerCount)
                 .Metric("unemploymentRate", "Share of working-age residents without a job", Unit.Percent, () => GameData.Round(g.Households.UnemploymentRate))
@@ -58,6 +60,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("housing", "housing",
                     "Free and total homes by zone density (low, medium, high), shelter space and the cheapest free rent.")
+                .Keywords("home", "homes", "house", "houses", "housing", "apartments", "rent", "vacancy", "vacant")
                 .Metric("freeHomes", "Empty homes by density", Unit.Count, () => new JObject
                 {
                     ["lowDensity"] = g.ResidentialProperties.FreeProperties.x,

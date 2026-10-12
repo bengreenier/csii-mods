@@ -47,9 +47,13 @@ namespace Chirpy.Tests
         {
             var b = new CatalogBuilder();
             b.Topic("tourism", "tourism", "Tourists now and on average, the city's attractiveness, and hotel rooms used and total.")
+                .Keywords("tourist", "tourists", "hotel", "hotels")
                 .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => 5, title: "tourists")
                 .Metric("hotelRoomsUsed", "Hotel rooms in use", Unit.Count, () => 1);
+            b.Topic("budget", "the budget", "Income by source (taxes, fees, exports...) and expenses by category.")
+                .Metric("totalIncome", "All income", Unit.MoneyPerMonth, () => 1);
             b.Topic("resources", "goods and trade", "Goods the city's companies produce and consume, and the top imports and exports.")
+                .Keywords("export", "exports", "import", "imports", "goods", "trade")
                 .Metric("topImports", "Goods bought from outside the city", Unit.Raw, () => 1)
                 .Metric("topExports", "Goods sold outside the city", Unit.Raw, () => 1);
             b.Topic("transport", "public transport", "Passengers on buses, trams and trains, and cycling.")
@@ -62,6 +66,8 @@ namespace Chirpy.Tests
         [InlineData("tourists", "tourism")]
         [InlineData("imports", "resources")]
         [InlineData("exports industry", "resources")]
+        // In budget's description too, but a resources keyword (2026-10-11 eval miss).
+        [InlineData("exports", "resources")]
         public void Words_naming_a_topic_find_the_topic(string text, string topic)
         {
             Assert.Equal(topic, MetricSearch.BestTopic(WithTopics().Topics, text)?.Id);

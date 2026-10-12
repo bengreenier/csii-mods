@@ -41,7 +41,8 @@ namespace Chirpy.Chat
         private static readonly HttpClient s_Client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
 
         // onText receives content as it streams, from the request's thread.
-        public static async Task<AssistantTurn> CompleteAsync(Endpoint endpoint, JArray messages, JArray tools, float temperature, Action<string> onText, CancellationToken ct)
+        // toolChoice: null (the server's default, "auto") or "required".
+        public static async Task<AssistantTurn> CompleteAsync(Endpoint endpoint, JArray messages, JArray tools, float temperature, Action<string> onText, CancellationToken ct, string toolChoice = null)
         {
             var body = new JObject
             {
@@ -51,7 +52,10 @@ namespace Chirpy.Chat
                 ["temperature"] = temperature,
             };
             if (tools != null && tools.Count > 0)
+            {
                 body["tools"] = tools;
+                if (toolChoice != null) body["tool_choice"] = toolChoice;
+            }
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint.BaseUrl.TrimEnd('/') + "/chat/completions"))
             {

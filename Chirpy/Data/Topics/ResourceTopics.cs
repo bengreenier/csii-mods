@@ -23,6 +23,7 @@ namespace Chirpy.Data.Topics
             b.Topic("resources", "goods and trade",
                     "Goods (wood, food, metals, electronics...) the city's companies produce and consume, and the top imports and exports. For industry and trade questions.",
                     "Amounts are the game's own production rates (raw units); compare them with each other. Imports are what local production doesn't cover; exports are the surplus.")
+                .Keywords("export", "exports", "exporting", "import", "imports", "importing", "goods", "trade", "trading", "industry", "industrial", "products", "produce")
                 .Metric("topImports", "Goods bought from outside the city, largest first", Unit.Raw, () => Flows(g).imports)
                 .Metric("topExports", "Goods sold outside the city, largest first", Unit.Raw, () => Flows(g).exports)
                 .Metric("goodsProduced", "Goods made in the city, largest first", Unit.Raw, () => Flows(g).production);

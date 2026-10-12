@@ -25,10 +25,12 @@ namespace Chirpy.Data.Topics
                     "Garbage produced vs how fast it's processed, and landfill space used and total.",
                     "Production and processing are in the game's own units, compared directly as in the garbage info view; processing below production means garbage piles up. " +
                     "A full landfill stops taking garbage.")
+                .Keywords("garbage", "trash", "waste", "landfill", "landfills", "recycling", "rubbish")
                 .Metric("garbageProduced", "Garbage the city produces", Unit.Raw, () => g.GarbageAccumulation.garbageAccumulation)
                 .Metric("garbageProcessingRate", "How fast working garbage facilities process garbage", Unit.Raw, () => GameData.Round(Read(g).ProcessingRate, 0))
                 .Metric("landfillStored", "Garbage stored in landfills", Unit.Raw, () => GameData.Round(Read(g).LandfillStored, 0))
-                .Metric("landfillCapacity", "Landfill capacity", Unit.Raw, () => GameData.Round(Read(g).LandfillCapacity, 0));
+                .Metric("landfillCapacity", "Landfill capacity", Unit.Raw, () => GameData.Round(Read(g).LandfillCapacity, 0))
+                .Metric("landfillPercentFull", "How full landfills are", Unit.Percent, () => GameData.PercentFull(Read(g).LandfillStored, Read(g).LandfillCapacity));
         }
 
         private static Garbage Read(GameData g) => g.PerRead("garbage", () =>

@@ -29,6 +29,7 @@ namespace Chirpy.Data.Topics
                     "Air, ground, noise and water pollution where citizens live, and how much each hurts them.",
                     "Air, ground and noise are 0-100: 0 = no effect on residents, 100 = the largest happiness penalty the game gives for it. " +
                     "Water pollution is the percent of delivered fresh water that's polluted. Pollution's effect on happiness is also in the happiness topic.")
+                .Keywords("pollution", "polluted", "polluting", "noise", "noisy", "smog", "dirty", "air")
                 .Metric("airPollution", "Air pollution at homes", Unit.Score0To100, () => GameData.Round(Read(g).Air, 0))
                 .Metric("groundPollution", "Ground pollution at homes", Unit.Score0To100, () => GameData.Round(Read(g).Ground, 0))
                 .Metric("noisePollution", "Noise pollution at homes", Unit.Score0To100, () => GameData.Round(Read(g).Noise, 0))

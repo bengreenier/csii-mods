@@ -28,7 +28,8 @@ namespace Chirpy.Tests
         {
             var schemas = Sample().BuildToolSchemas();
 
-            Assert.Equal(new[] { Catalog.GetDataTool, Catalog.GetTrendTool, Catalog.SearchTool },
+            // No list kinds registered: no list tool.
+            Assert.Equal(new[] { Catalog.GetDataTool, Catalog.GetTrendTool, Catalog.SearchTool, Catalog.DescribeTool },
                 schemas.Select(t => (string)t["function"]["name"]));
 
             var getData = schemas[0]["function"];
@@ -37,6 +38,30 @@ namespace Chirpy.Tests
             Assert.Contains("- employment: Jobs, workers and unemployment", (string)topicParam["description"]);
             Assert.Contains("Last resort", (string)schemas[2]["function"]["description"]);
             Assert.Equal("topic", (string)getData["parameters"]["required"][0]);
+        }
+
+        [Fact]
+        public void List_kinds_add_the_list_tool_with_its_enum()
+        {
+            var b = new CatalogBuilder();
+            b.Topic("city", "city", "City").Metric("population", "Residents", Unit.Count, () => 1);
+            b.Kind("schools", "schools", "Schools: students vs capacity").Kind("hospitals", "hospitals", "Hospitals: patients vs capacity");
+            var catalog = b.Build();
+            var list = catalog.BuildToolSchemas().Last()["function"];
+
+            Assert.Equal(Catalog.ListTool, (string)list["name"]);
+            Assert.Equal(new[] { "schools", "hospitals" }, list["parameters"]["properties"]["kind"]["enum"].Select(t => (string)t));
+            Assert.Contains("- schools: Schools: students vs capacity", (string)list["parameters"]["properties"]["kind"]["description"]);
+            Assert.Equal("hospitals", catalog.GetKind(" Hospitals ").Id);
+            Assert.Null(catalog.GetKind("parks"));
+        }
+
+        [Fact]
+        public void Duplicate_list_kinds_are_rejected()
+        {
+            var b = new CatalogBuilder();
+            b.Kind("schools", "a", "a").Kind("Schools", "b", "b");
+            Assert.Throws<InvalidOperationException>(() => b.Build());
         }
 
         [Fact]

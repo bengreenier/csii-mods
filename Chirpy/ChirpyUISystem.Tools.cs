@@ -4,6 +4,7 @@ using System.Linq;
 using Chirpy.Chat;
 using Chirpy.Data;
 using Chirpy.Data.Sources;
+using Chirpy.Data.Things;
 using Chirpy.Data.Topics;
 using Game.Prefabs;
 using Newtonsoft.Json;
@@ -35,28 +36,7 @@ namespace Chirpy
         {
             try
             {
-                var b = new CatalogBuilder();
-                CityTopics.Register(b, _gameData);
-                EconomyTopics.Register(b, _gameData);
-                DemandTopics.Register(b, _gameData);
-                PeopleTopics.Register(b, _gameData);
-                HappinessTopics.Register(b, _gameData);
-                SafetyTopics.Register(b, _gameData);
-                HealthTopics.Register(b, _gameData);
-                EducationTopics.Register(b, _gameData);
-                GarbageTopics.Register(b, _gameData);
-                PollutionTopics.Register(b, _gameData);
-                ChirperTopics.Register(b, _gameData);
-                ServiceTopics.Register(b, _gameData);
-                ProblemTopics.Register(b, _gameData);
-                UtilityTopics.Register(b, _gameData);
-                ResourceTopics.Register(b, _gameData);
-                TransportTopics.Register(b, _gameData);
-                TrafficTopics.Register(b, _gameData);
-                LineTopics.Register(b, _gameData);
-                MiscTopics.Register(b, _gameData);
-                StatisticsSource.Register(b, _gameData);
-                _catalog = b.Build();
+                _catalog = CatalogDefinition.Build(_gameData);
                 _toolSchemas = _catalog.BuildToolSchemas();
                 Mod.LOG.Info($"Data catalog: {_catalog.Topics.Count} topics, {_catalog.Metrics.Count()} metrics");
                 WriteToolsFile();
@@ -75,7 +55,7 @@ namespace Chirpy
             try
             {
                 Directory.CreateDirectory(Runtime.Paths.Root);
-                var file = new JObject { ["systemPrompt"] = kSystemPrompt, ["tools"] = _toolSchemas };
+                var file = new JObject { ["systemPrompt"] = Prompt.System, ["tools"] = _toolSchemas };
                 File.WriteAllText(Path.Combine(Runtime.Paths.Root, "tools.json"), file.ToString(Formatting.Indented));
             }
             catch (Exception e)
@@ -113,8 +93,12 @@ namespace Chirpy
                         return GetTrend(args.Value<string>("metric"), args.Value<int?>("days") ?? TrendSummary.DefaultDays);
                     case Catalog.SearchTool:
                         return Search(args.Value<string>("text"));
+                    case Catalog.DescribeTool:
+                        return DescribeThing(args.Value<string>("target"));
+                    case Catalog.ListTool:
+                        return ListThings(args.Value<string>("kind"));
                     default:
-                        return (Error($"Unknown tool '{call.Name}'. Use get_data, get_trend or search."), "Couldn't look that up");
+                        return (Error($"Unknown tool '{call.Name}'. Use get_data, get_trend, search, describe or list."), "Couldn't look that up");
                 }
             }
             catch (Exception e)
@@ -188,6 +172,40 @@ namespace Chirpy
                 ["hasHistory"] = m.Trend != null,
             }));
             return (new JObject { ["results"] = results }.ToString(Formatting.None), label);
+        }
+
+        // describe("selected") or describe("<name>").
+        private (string, string) DescribeThing(string target)
+        {
+            target = (target ?? "").Trim();
+            Unity.Entities.Entity entity;
+            if (target.Length == 0 || string.Equals(target, Catalog.SelectedTarget, StringComparison.OrdinalIgnoreCase)
+                || target.IndexOf("this", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                entity = _gameData.SelectedInfo.selectedEntity;
+                if (entity == Unity.Entities.Entity.Null || !EntityManager.Exists(entity))
+                    return (Error("Nothing is selected in the game. Ask the player to click the building, line or citizen first, or to name it."), "Nothing selected");
+            }
+            else
+            {
+                entity = Finder.Find(_gameData, target, out var suggestions);
+                if (entity == Unity.Entities.Entity.Null)
+                {
+                    var hint = suggestions.Count > 0 ? $" Did you mean: {string.Join(", ", suggestions)}?" : " Only transit lines, districts and non-zoned buildings (services, landmarks, parks) can be found by name; for others, ask the player to select it.";
+                    return (Error($"Nothing called '{target}' was found.{hint}"), $"Looked for \"{target}\"");
+                }
+            }
+            var result = Describer.Describe(_gameData, entity);
+            var name = (string)result["name"];
+            return (result.ToString(Formatting.None), string.IsNullOrEmpty(name) ? "Checked the selection" : $"Checked {name}");
+        }
+
+        private (string, string) ListThings(string kindId)
+        {
+            var kind = _catalog.GetKind(kindId);
+            if (kind == null)
+                return (Error($"Unknown kind '{kindId}'. Kinds: {string.Join(", ", _catalog.Kinds.Select(k => k.Id))}."), "Couldn't look that up");
+            return (Lister.List(_gameData, kind.Id).ToString(Formatting.None), $"Listed {kind.Title}");
         }
 
         private static void LogMetricError(Metric metric, Exception e) => Mod.LOG.Warn(e, $"Metric {metric.Id} failed");

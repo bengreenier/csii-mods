@@ -14,6 +14,7 @@ namespace Chirpy.Data.Topics
             b.Topic("schools", "schools",
                     "Students vs student places at elementary schools, high schools, colleges and universities.",
                     "A level is full when students reach capacity; new students then can't enroll. Residents' education levels are in the population topic; school budgets and staff are in the services topic.")
+                .Keywords("school", "schools", "students", "university", "universities", "college", "colleges", "enroll", "classroom")
                 .Metric("elementarySchool", "Elementary school students and capacity", Unit.Count, () => Level(g, 1))
                 .Metric("highSchool", "High school students and capacity", Unit.Count, () => Level(g, 2))
                 .Metric("college", "College students and capacity", Unit.Count, () => Level(g, 3))
@@ -39,7 +40,12 @@ namespace Chirpy.Data.Topics
                 }
                 return result;
             });
-            return new JObject { ["students"] = totals[level].students, ["capacity"] = totals[level].capacity };
+            return new JObject
+            {
+                ["students"] = totals[level].students,
+                ["capacity"] = totals[level].capacity,
+                ["percentFull"] = GameData.PercentFull(totals[level].students, totals[level].capacity),
+            };
         }
     }
 }

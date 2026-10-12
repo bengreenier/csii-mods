@@ -19,6 +19,7 @@ namespace Chirpy.Data.Topics
         {
             b.Topic("problems", "the city's problems",
                     "Problems shown as icons over buildings and roads right now (no electricity, garbage, traffic jams, sick citizens...), most common first. For 'what's wrong'.")
+                .Keywords("wrong", "problem", "problems", "issue", "issues", "broken", "fix")
                 .Metric("problems", "Each kind of problem and how many places have it", Unit.Mixed, () => Problems(g));
         }
 

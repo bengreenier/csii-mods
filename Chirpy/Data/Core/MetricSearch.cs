@@ -56,17 +56,18 @@ namespace Chirpy.Data
 
         private static int TopicScore(Topic topic, List<string> words)
         {
-            var nameWords = Words(topic.Id + " " + topic.Title).ToList();
+            var nameWords = Words(topic.Id + " " + topic.Title + " " + string.Join(" ", topic.Keywords)).ToList();
             var otherWords = Words(topic.Description).ToList();
             var score = 0;
             foreach (var word in words)
             {
                 if (nameWords.Contains(word)) score += 6;
                 else if (nameWords.Any(n => n.StartsWith(word) || word.StartsWith(n) && n.Length >= 4)) score += 4;
-                // Topic descriptions are written as the questions they answer,
-                // so a word there counts as much as a metric's name.
-                else if (otherWords.Contains(word)) score += 6;
-                else if (otherWords.Any(n => n.StartsWith(word) || word.StartsWith(n) && n.Length >= 4)) score += 3;
+                // Names and keywords (above) say what a topic is about; a word in
+                // its description counts less ("exports" is budget's
+                // description but resources' keyword).
+                else if (otherWords.Contains(word)) score += 4;
+                else if (otherWords.Any(n => n.StartsWith(word) || word.StartsWith(n) && n.Length >= 4)) score += 2;
             }
             return score;
         }

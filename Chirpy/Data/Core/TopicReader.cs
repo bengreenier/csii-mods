@@ -101,7 +101,8 @@ namespace Chirpy.Data
             }
         }
 
-        private static JToken Cap(JToken token)
+        // Long lists cut to MaxArrayItems plus a count of the rest, at any depth.
+        public static JToken Cap(JToken token)
         {
             switch (token)
             {

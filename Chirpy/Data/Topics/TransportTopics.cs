@@ -13,6 +13,7 @@ namespace Chirpy.Data.Topics
             b.Topic("transport", "public transport and cycling",
                     "Passengers on buses, trams, subways, trains, taxis, ships, ferries and planes, and cycling: bikes on roads and bike paths, bike parking.",
                     "Passenger counts are the Statistics panel's (per in-game day for most); get_trend follows them.")
+                .Keywords("bus", "buses", "tram", "trams", "subway", "metro", "train", "trains", "taxi", "ferry", "ships", "planes", "passengers", "transit", "bike", "bikes", "bicycle", "cycling", "commute")
                 .Metric("busPassengers", "Bus passengers", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.PassengerCountBus),
                     StatisticsSource.Trend(g, StatisticType.PassengerCountBus), "bus passengers")
                 .Metric("tramPassengers", "Tram passengers", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.PassengerCountTram),

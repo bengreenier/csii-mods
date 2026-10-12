@@ -14,8 +14,10 @@ namespace Chirpy.Tests
         {
             var b = new CatalogBuilder();
             b.Topic("tourism", "tourism", "Tourists now and on average, the city's attractiveness, and hotel rooms used and total.")
+                .Keywords("tourist", "tourists")
                 .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => 5, title: "tourists");
             b.Topic("crime", "crime", "Crime rate, crimes committed and criminals escaping arrest.")
+                .Keywords("crime", "police")
                 .Metric("crimeRate", "Crime rate", Unit.Raw, () => 3, title: "crime rate");
 
             var stats = b.Topic("statistics", "city statistics",

@@ -49,6 +49,7 @@ namespace Chirpy
             base.OnGameLoadingComplete(purpose, mode);
             // Bulk sources enumerate the loaded content's prefabs.
             if (mode == GameMode.Game) RebuildCatalog();
+            Chirpy.Data.Things.Finder.ClearNames();
         }
 
         protected override void OnUpdate()

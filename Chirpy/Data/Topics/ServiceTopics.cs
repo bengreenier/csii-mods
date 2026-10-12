@@ -16,6 +16,7 @@ namespace Chirpy.Data.Topics
             b.Topic("services", "city services",
                     "Every city service (healthcare, education, police, fire, garbage, mail, transport, parks...): budget, efficiency, upkeep, buildings and workers; mail collected and delivered.",
                     "Budget and efficiency are percent; upkeep is per in-game month. Locked services aren't unlocked yet.")
+                .Keywords("service", "services", "upkeep", "efficiency")
                 .Metric("services", "Each city service", Unit.Mixed, () => Services(g))
                 .Metric("mailCollected", "Mail collected (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.CollectedMail),
                     StatisticsSource.Trend(g, StatisticType.CollectedMail), "mail collected")

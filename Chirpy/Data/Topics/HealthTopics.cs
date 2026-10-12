@@ -32,13 +32,16 @@ namespace Chirpy.Data.Topics
                     "Sick citizens, hospital and clinic patients vs capacity, how fast hearses and crematoriums handle the dead, and cemetery space.",
                     "Enough healthcare means patient capacity at or above the number of sick. Deathcare is enough when its processing rate keeps up with deaths. " +
                     "Average health is in the city topic; healthcare's budget, upkeep and staff are in the services topic.")
+                .Keywords("hospital", "hospitals", "clinic", "clinics", "sick", "ill", "illness", "health", "doctor", "doctors", "cemetery", "cemeteries", "dead", "deathcare", "crematorium")
                 .Metric("sickCitizens", "Residents who are sick or injured", Unit.Count, () => Read(g).Sick)
                 .Metric("hospitalPatients", "Patients in hospitals and clinics", Unit.Count, () => Read(g).Patients)
                 .Metric("hospitalCapacity", "Patient places in working hospitals and clinics", Unit.Count, () => Read(g).PatientCapacity)
+                .Metric("hospitalPercentFull", "How full hospitals and clinics are", Unit.Percent, () => GameData.PercentFull(Read(g).Patients, Read(g).PatientCapacity))
                 .Metric("recentDeaths", "Deaths (Statistics panel)", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.DeathRate))
                 .Metric("deathcareProcessingRate", "How many bodies deathcare can handle (game units, compare with deaths)", Unit.Raw, () => GameData.Round(Read(g).DeathcareRate))
                 .Metric("cemeteryUsed", "Bodies stored in cemeteries", Unit.Count, () => Read(g).CemeteryUsed)
-                .Metric("cemeteryCapacity", "Cemetery space", Unit.Count, () => Read(g).CemeteryCapacity);
+                .Metric("cemeteryCapacity", "Cemetery space", Unit.Count, () => Read(g).CemeteryCapacity)
+                .Metric("cemeteryPercentFull", "How full cemeteries are", Unit.Percent, () => GameData.PercentFull(Read(g).CemeteryUsed, Read(g).CemeteryCapacity));
         }
 
         private static Health Read(GameData g) => g.PerRead("health", () =>

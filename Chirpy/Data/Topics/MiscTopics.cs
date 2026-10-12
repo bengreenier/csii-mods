@@ -13,6 +13,7 @@ namespace Chirpy.Data.Topics
         {
             b.Topic("policies", "policies",
                     "The city-wide policies that are switched on.")
+                .Keywords("policy", "policies", "ordinance")
                 .Metric("activePolicies", "City-wide policies switched on (not district ones)", Unit.Text, () =>
                 {
                     var active = new JArray();
@@ -30,6 +31,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("tourism", "tourism",
                     "Tourists now and on average, the city's attractiveness, and hotel rooms used and total.")
+                .Keywords("tourist", "tourists", "tourism", "visitors", "hotel", "hotels", "attractive", "attractiveness")
                 .Metric("currentTourists", "Tourists in the city now", Unit.Count, () => g.CityComponent<Tourism>().m_CurrentTourists,
                     StatisticsSource.Trend(g, StatisticType.TouristCount), "tourists")
                 .Metric("averageTourists", "Average tourists", Unit.Count, () => g.CityComponent<Tourism>().m_AverageTourists)
@@ -40,6 +42,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("weather", "the weather",
                     "Season, temperature, rain or snow, and cloud cover right now.")
+                .Keywords("weather", "rain", "raining", "snow", "snowing", "sunny", "temperature", "season", "cold", "hot", "storm", "cloudy", "forecast")
                 .Metric("season", "Current season", Unit.Text, () => g.Climate.currentSeasonName ?? "")
                 .Metric("temperature", "Temperature", Unit.Celsius, () => GameData.Round((float)g.Climate.temperature))
                 .Metric("precipitation", "Precipitation", Unit.Fraction, () => GameData.Round((float)g.Climate.precipitation, 2))

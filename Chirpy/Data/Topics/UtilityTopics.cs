@@ -10,6 +10,7 @@ namespace Chirpy.Data.Topics
             b.Topic("electricity", "electricity",
                     "Electricity production, consumption, how much demand is met, and battery storage.",
                     "Fulfilled consumption below consumption means a shortage.")
+                .Keywords("electricity", "power", "electric", "blackout", "energy", "battery")
                 .Metric("production", "Electricity produced", Unit.Raw, () => g.Electricity.production)
                 .Metric("consumption", "Electricity needed", Unit.Raw, () => g.Electricity.consumption)
                 .Metric("fulfilledConsumption", "Electricity delivered", Unit.Raw, () => g.Electricity.fulfilledConsumption)
@@ -18,7 +19,8 @@ namespace Chirpy.Data.Topics
 
             b.Topic("water", "water and sewage",
                     "Fresh water capacity and consumption, sewage capacity and how much of each demand is met.",
-                    "Fulfilled below consumption (or production for sewage) means a shortage.")
+                    "Fulfilled below consumption (or production for sewage) means a shortage. Per-pump numbers, including water pollution at each pump, come from list with kind water.")
+                .Keywords("water", "sewage", "drinking", "shortage", "pump", "pumps")
                 .Metric("waterCapacity", "Fresh water pumping capacity", Unit.Raw, () => g.Water.freshCapacity)
                 .Metric("waterConsumption", "Fresh water needed", Unit.Raw, () => g.Water.freshConsumption)
                 .Metric("waterFulfilled", "Fresh water delivered", Unit.Raw, () => g.Water.fulfilledFreshConsumption)

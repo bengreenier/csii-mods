@@ -10,6 +10,13 @@ namespace Chirpy.Data
     public sealed class CatalogBuilder
     {
         private readonly List<Topic> _topics = new List<Topic>();
+        private readonly List<ListKind> _kinds = new List<ListKind>();
+
+        public CatalogBuilder Kind(string id, string title, string description)
+        {
+            _kinds.Add(new ListKind { Id = id, Title = title, Description = description });
+            return this;
+        }
 
         public TopicBuilder Topic(string id, string title, string description, string notes = null, bool listed = true)
         {
@@ -34,7 +41,13 @@ namespace Chirpy.Data
                         throw new InvalidOperationException($"Duplicate metric id '{metric.Id}' (topic '{topic.Id}')");
                 }
             }
-            return new Catalog(_topics);
+            var kindIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kind in _kinds)
+            {
+                if (!kindIds.Add(kind.Id))
+                    throw new InvalidOperationException($"Duplicate list kind '{kind.Id}'");
+            }
+            return new Catalog(_topics, _kinds);
         }
     }
 
@@ -61,6 +74,12 @@ namespace Chirpy.Data
                 Trend = trend,
                 Topic = _topic,
             });
+            return this;
+        }
+
+        public TopicBuilder Keywords(params string[] words)
+        {
+            _topic.Keywords.AddRange(words);
             return this;
         }
 

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--Tool-choice evaluation for Chirpy (docs/chirpy.md, "Evaluating tool
+        choice"). Local only: it compiles the mod's real data catalog, which
+        references the game's DLLs, and runs a downloaded llama-server.
+        Run from the repo root: dotnet run, project Chirpy.Eval (see Program.cs).-->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net48</TargetFramework>
+        <LangVersion>9.0</LangVersion>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <IsPackable>false</IsPackable>
+        <ManagedPath Condition="'$(ManagedPath)' == ''">$([System.Environment]::GetEnvironmentVariable('CSII_MANAGEDPATH', 'EnvironmentVariableTarget.User'))</ManagedPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Chirpy\Data\**\*.cs" Link="Mod\Data\%(RecursiveDir)%(Filename)%(Extension)" />
+        <Compile Include="..\Chirpy\Chat\ChatClient.cs" Link="Mod\Chat\ChatClient.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!--The game's Newtonsoft.Json fails strong-name validation on desktop .NET.-->
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Reference Include="$(ManagedPath)\Game.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.Core.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.Mathematics.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.Collections.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.Localization.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.IO.AssetDatabase.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.Logging.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.UI.Binding.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Colossal.PSI.Common.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Unity.Entities.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Unity.Collections.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Unity.Mathematics.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\Unity.Burst.dll" Private="false" />
+        <Reference Include="$(ManagedPath)\UnityEngine.CoreModule.dll" Private="false" />
+        <Reference Include="System.Net.Http" />
+    </ItemGroup>
+
+</Project>

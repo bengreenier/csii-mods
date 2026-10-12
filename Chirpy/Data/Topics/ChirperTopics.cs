@@ -27,6 +27,7 @@ namespace Chirpy.Data.Topics
             b.Topic("chirper", "Chirper",
                     "What citizens are posting on Chirper right now: their complaints and praise, newest first. Good for 'what do people think' or 'why are they unhappy'.",
                     "Each chirp names who posted it and how many likes it has.")
+                .Keywords("chirper", "chirps", "chirp", "saying", "posts", "posting", "tweets", "complaining", "complain", "opinion", "think", "social", "media", "online", "internet", "feed")
                 .Metric("chirps", "Recent chirps, newest first", Unit.Text, () => Chirps(g));
         }
 

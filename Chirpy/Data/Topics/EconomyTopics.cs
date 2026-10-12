@@ -12,6 +12,7 @@ namespace Chirpy.Data.Topics
             b.Topic("budget", "the budget",
                     "Income by source (taxes, fees, exports...) and expenses by category (service upkeep, subsidies, imports, loan interest), totals and balance.",
                     "Values are per in-game month, as in the budget panel. Expenses are positive costs.")
+                .Keywords("income", "expense", "expenses", "spending", "spend", "profit", "losing", "earning", "balance", "cost", "costs")
                 .Metric("totalIncome", "All income", Unit.MoneyPerMonth, () => g.Budget.GetTotalIncome())
                 // GetTotalExpenses() is negative; reported as a positive cost like the items.
                 .Metric("totalExpenses", "All expenses", Unit.MoneyPerMonth, () => -g.Budget.GetTotalExpenses())
@@ -39,6 +40,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("taxes", "tax rates",
                     "Tax rates for residential, commercial, industrial and office zones, and tax income.")
+                .Keywords("tax", "taxes", "taxation")
                 .Metric("residentialTaxRate", "Residential tax rate", Unit.Percent, () => g.Tax.GetTaxRate(TaxAreaType.Residential))
                 .Metric("commercialTaxRate", "Commercial tax rate", Unit.Percent, () => g.Tax.GetTaxRate(TaxAreaType.Commercial))
                 .Metric("industrialTaxRate", "Industrial tax rate", Unit.Percent, () => g.Tax.GetTaxRate(TaxAreaType.Industrial))
@@ -53,6 +55,7 @@ namespace Chirpy.Data.Topics
 
             b.Topic("loan", "the loan",
                     "The city's loan: amount owed, interest, daily payment and how much the city could borrow.")
+                .Keywords("debt", "owe", "borrow", "borrowed", "interest")
                 .Metric("loanAmount", "Amount borrowed", Unit.Money, () => g.Loan.CurrentLoan.m_Amount)
                 .Metric("dailyInterestRate", "Daily interest rate", Unit.Percent, () => Math.Round(g.Loan.CurrentLoan.m_DailyInterestRate * 100f, 3))
                 .Metric("dailyPayment", "Payment per in-game day", Unit.Money, () => g.Loan.CurrentLoan.m_DailyPayment)

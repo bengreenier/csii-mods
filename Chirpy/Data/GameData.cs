@@ -92,6 +92,7 @@ namespace Chirpy.Data
             // As vanilla's OutsideConnectionsInfoviewUISystem: the traded resources.
             ResourceQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<ResourceData>(), ComponentType.ReadOnly<TaxableResourceData>(), ComponentType.ReadOnly<PrefabData>());
             CreateInfoviewQueries(world);
+            CreateThingQueries(world);
         }
 
         public readonly CountCompanyDataSystem CompanyData;

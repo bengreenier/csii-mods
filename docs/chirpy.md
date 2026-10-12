@@ -77,13 +77,15 @@ exists is always complete. The settings' "Delete downloads" button removes
 
 ## Data catalog: what the model can look up
 
-The model gets three generic tools, whatever data exists (`Chirpy/Data`):
+The model gets five generic tools, whatever data exists (`Chirpy/Data`):
 
 | Tool | Arguments | Returns |
 |---|---|---|
 | `get_data` | `topic`: an enum of topic ids. Its description lists each topic as `id: description` | Every metric in the topic: `{"topic","notes","values":{id:value},"units":{id:unit}}` |
 | `get_trend` | `metric` id, `days` (default 7) | Current value, change, min/max and up to 12 points, for metrics with history |
 | `search` | `text` | Up to 10 matching metrics with ids, current values and whether they have history. If the words match a topic at least as well as any metric (`MetricSearch.BestTopic`), the whole topic instead |
+| `describe` | `target`: `selected` or a name | One thing: a building, road (street), transit line, district or citizen. See below |
+| `list` | `kind` (enum, e.g. `schools`, `hospitals`, `lines`) | Every building or line of that kind, those with problems or low efficiency first |
 
 - **Schema wording matters for small models.** The topic list is on
   `get_data`'s `topic` parameter, and `search` is described as a last resort.
@@ -126,6 +128,57 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
     `trendAvailableFor`. Small models answer "is it growing?" from the change
     rather than calling `get_trend`, so it has to be in the first result.
 
+### One thing: describe and list (`Data/Things`)
+
+- **`Describer`** branches on what the entity is. A building's extension
+  becomes its main building, a walking or driving person (`Resident`)
+  becomes their citizen, a vehicle on a line (`CurrentRoute`) becomes the
+  line, and a road segment becomes its street (`Aggregated`).
+  - **Buildings** start with an `issues` list: status (abandoned...),
+    efficiency below 90% or lowered by something (with the causes),
+    notification icons, understaffing, anything 95% full, businesses losing
+    money. Small models overlooked these when they were spread through the
+    result (one called a building at 0% efficiency "not malfunctioning").
+  - **Capacities come with `percentFull`** (schools, hospitals, jails,
+    cemeteries, homes...). One model called a school at 654 of 1,200 "full".
+  - **Businesses** report the company panel's figures from
+    `CompanyStatisticData` (income, profit, bank balance, wages, taxes).
+    Not `Profitability.m_Profitability`: that's the change in worth since
+    the last update, and read "bankrupt" for a company the panel showed
+    making 1.2M profit.
+  - **Streets** follow `RoadSection.OnProcess`: traffic flow and volume
+    averaged over the street's segments for 4 times of day, length,
+    condition from wear, upkeep. Checked equal to the panel.
+- **`Finder`** finds a name among lines, districts and placed (non-zoned)
+  buildings, with suggestions when ambiguous. `Finder.Names` (cached 30 s,
+  cleared on load) feeds the router.
+- **`Lister`** registers the kinds and lists them, problems first, capped.
+- **Names** are rendered as the UI does (`NameRenderer`: custom names,
+  localized ids, `{KEY}` formats), so they match what the player sees.
+
+### Routing: lookups made before the model runs (`Data/Core/Router.cs`)
+
+Small models pick the wrong tool or topic often enough to matter, so the
+mod looks up what a question clearly needs first and hands the results to the
+model as if it had asked (synthetic assistant `tool_calls` plus tool
+messages). Up to 2 lookups:
+- **A known name** in the question (whole words, longest wins) →
+  `describe(name)`. Otherwise **selection words** ("this", "here", "it's",
+  "selected"..., but not "this week" or "this city") → `describe(selected)`.
+  A question about one thing gets **only** that lookup: city-wide topics beside
+  it were answered as if about the thing. A lone "here" is weaker ("are
+  people happy here?" may mean the city), so it keeps the city-wide lookups,
+  and "in general"/"overall" cancel it. With nothing selected, a question
+  clearly about the selection gets "Nothing is selected" without the model.
+- **A kind noun** ("schools", "water pump", "routes") → `list(kind)`.
+- **A topic** by word stems over its id, title and `Keywords` (weight 2) and
+  description (weight 1), ties to more matched words; score ≥ 2. `Keywords`
+  are routing-only and never sent to the model.
+- Nothing routed → the first model call has `tool_choice: "required"` (local
+  backend only), so it can't answer from nothing.
+
+The prompt (`Data/Core/Prompt.cs`) is shared by the mod and the evaluation.
+
 ### Adding data
 
 1. **A value in an existing topic:** add a `.Metric(...)` line in its
@@ -135,7 +188,7 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
    - If the value comes from a job (`out JobHandle`), complete the handle
      before reading, as `GameData.Zone` does.
 2. **A new topic:** call `b.Topic(id, title, description, notes)` in a topics
-   file, plus `Register` in `ChirpyUISystem.RebuildCatalog` if it's a new file.
+   file, plus `Register` in `Data/CatalogDefinition.cs` if it's a new file (shared by the mod and `Chirpy.Eval`).
    - The description is what the model picks topics by: one line, in player
      words, saying which questions it answers.
    - Keep topics to roughly 5-15 values. Split rather than grow past the cap.
@@ -156,31 +209,29 @@ The model gets three generic tools, whatever data exists (`Chirpy/Data`):
 
 ### Evaluating tool choice
 
-`node Chirpy/tools/eval-tool-choice.mjs` asks a model the questions in
-`Chirpy/tools/eval-questions.json`, using the real prompt and tools from
-`tools.json`, at temperature 0. It reports which tool and topic the model
-picks first. Questions with a `followUp` also check a second turn: after the
-model reads the named topic, it gets a realistic canned result (with
-`changeOverLast7Days`). Its next step must be `get_trend` or an answer, and
-answers are printed so they can be checked by eye.
-- **Defaults:** Chirpy's downloaded runtime and the Qwen3 4B model. Override
-  with `--server`, `--model`, `--tools` and `--min`.
-- **Load a city once** with the current build first, so `tools.json` is up to
-  date.
-- **Each question** lists the acceptable choices.
-- **Baseline** on 2026-10-11, with 27 listed topics and 49 questions. These
-  are first-call rates; follow-ups are counted separately.
-  - Qwen3 4B: 48/49 on the first call, 3/3 follow-ups. The miss: "How old are
-    my citizens?" was answered without a tool.
-  - Qwen3 1.7B: 41/49 on the first call, 1/1 follow-up.
-    - Seven misses are `search` calls that still land on the data. "tourists",
-      "imports" and "weather" return the whole topic through `BestTopic`;
-      "homeless" and "export" return the matching metrics.
-    - One real miss: "Are my cemeteries full?" went to the crime topic.
-  - Follow-up answers used the change correctly, e.g. "Residents have
-    increased by 410 in the last 7 days, which is a 3.4% rise."
-  - Earlier baseline (2026-10-06, 20 topics, 34 questions): 4B 33/34, 1.7B
-    29/34.
+`Chirpy.Eval` (a net48 console app compiling `Chirpy/Data/**` and the chat
+client) builds the real catalog without a game, runs the router, then asks a
+model through llama-server exactly as the mod does. A question counts as a hit
+if a routed lookup or the model's first call reaches the expected data (a
+`search` counts when `BestTopic` gives the expected topic).
+
+```bash
+dotnet build Chirpy.Eval/Chirpy.Eval.csproj
+dotnet run --no-build --project Chirpy.Eval -- --questions Chirpy/tools/eval-questions.json \
+  --server <llama-server.exe> --model <model.gguf> [--only <text>] [--tools-out tools.json]
+```
+
+- Questions can set `"selection": true`, `"names": [...]` (things the city
+  has, for name routing) and a `followUp`. `CHIRPY_EVAL_DEBUG=1` prints how
+  searches resolved.
+- **Sets:** `eval-questions.json` (60), `eval-holdout.json` (30),
+  `eval-holdout-2.json` (25).
+- **Result on 2026-10-11:** 115/115 on both Qwen3 4B and 1.7B, about 102 of
+  them routed before the model ran. Caveat: both holdouts were written fresh
+  but then used to drive fixes (holdout-2 only for evaluator correctness and
+  search weights), so they're no longer truly unseen. The evaluation checks
+  that the right data is reached, not the wording of the answer.
+- `Chirpy.Tests/RouterTests.cs` pins the routing rules without a model.
 
 ## Game internals
 
@@ -301,8 +352,8 @@ way the view does when it's open. Each topic's code names its source system.
   needs market prices.
 
 **Next, not built yet:**
-- questions about one thing: a building, district or transit line, as
-  `list(kind, filter)` plus `describe(entity)` with a describer per kind;
+- economy detail: service fees, per-resource taxes, household wealth,
+  workers vs jobs by education (tier 2);
 - actions that change the city.
 
 Input handling reuses Better Asset Menu's fixes; see `game-internals.md`:

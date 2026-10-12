@@ -32,6 +32,7 @@ namespace Chirpy.Data.Topics
                     "Crime rate, crimes committed, criminals escaping arrest, criminals, and police jail and prison space.",
                     "The crime rate is the game's own scale (as in the Statistics panel). Full jails or prisons mean arrested criminals have nowhere to go. " +
                     "Police budgets and staff are in the services topic.")
+                .Keywords("crime", "criminal", "criminals", "police", "jail", "jails", "prison", "prisons", "safe", "safety", "arrest", "robbery", "robberies", "robbed", "theft", "thefts", "stolen", "burglary")
                 .Metric("crimeRate", "Crime rate", Unit.Raw, () => StatisticsSource.Latest(g, StatisticType.CrimeRate),
                     StatisticsSource.Trend(g, StatisticType.CrimeRate), "crime rate")
                 .Metric("crimes", "Crimes committed", Unit.Count, () => StatisticsSource.Latest(g, StatisticType.CrimeCount),
@@ -42,9 +43,9 @@ namespace Chirpy.Data.Topics
                 .Metric("arrestedCriminals", "Arrested criminals not yet sentenced", Unit.Count, () => Read(g).Arrested)
                 .Metric("prisoners", "Sentenced prisoners", Unit.Count, () => Read(g).Prisoners)
                 .Metric("jail", "People held in police station jails, and jail capacity", Unit.Count,
-                    () => new JObject { ["held"] = Read(g).InJail, ["capacity"] = Read(g).JailCapacity })
+                    () => new JObject { ["held"] = Read(g).InJail, ["capacity"] = Read(g).JailCapacity, ["percentFull"] = GameData.PercentFull(Read(g).InJail, Read(g).JailCapacity) })
                 .Metric("prison", "People in prisons, and prison capacity", Unit.Count,
-                    () => new JObject { ["held"] = Read(g).InPrison, ["capacity"] = Read(g).PrisonCapacity })
+                    () => new JObject { ["held"] = Read(g).InPrison, ["capacity"] = Read(g).PrisonCapacity, ["percentFull"] = GameData.PercentFull(Read(g).InPrison, Read(g).PrisonCapacity) })
                 .Metric("averageCrimeProbability", "Average chance of crime per building (the game's scale; higher is worse)", Unit.Raw, () =>
                 {
                     var police = Read(g);

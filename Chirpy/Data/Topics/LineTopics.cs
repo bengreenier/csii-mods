@@ -15,6 +15,7 @@ namespace Chirpy.Data.Topics
                     "Each bus, tram, subway, train, ship and plane line: stops, vehicles, how full the vehicles are, and whether it runs. For 'how is line X doing' or 'which lines are overcrowded'.",
                     "usagePercent is how full the line's vehicles are right now (passengers or cargo vs capacity). Length is in km. " +
                     "City-wide passenger totals are in the transport topic.")
+                .Keywords("line", "lines", "route", "routes", "overcrowded", "crowded")
                 .Metric("lines", "Each line, sorted as in the transportation overview", Unit.Mixed, () => Lines(g));
         }
 
