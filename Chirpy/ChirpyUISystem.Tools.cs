@@ -42,11 +42,18 @@ namespace Chirpy
                 PeopleTopics.Register(b, _gameData);
                 HappinessTopics.Register(b, _gameData);
                 SafetyTopics.Register(b, _gameData);
+                HealthTopics.Register(b, _gameData);
+                EducationTopics.Register(b, _gameData);
+                GarbageTopics.Register(b, _gameData);
+                PollutionTopics.Register(b, _gameData);
+                ChirperTopics.Register(b, _gameData);
                 ServiceTopics.Register(b, _gameData);
                 ProblemTopics.Register(b, _gameData);
                 UtilityTopics.Register(b, _gameData);
                 ResourceTopics.Register(b, _gameData);
                 TransportTopics.Register(b, _gameData);
+                TrafficTopics.Register(b, _gameData);
+                LineTopics.Register(b, _gameData);
                 MiscTopics.Register(b, _gameData);
                 StatisticsSource.Register(b, _gameData);
                 _catalog = b.Build();

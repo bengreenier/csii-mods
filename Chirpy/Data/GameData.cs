@@ -19,7 +19,7 @@ namespace Chirpy.Data
     // The game systems, queries and helpers the topic readers use. Created
     // once by ChirpyUISystem; every read happens on the main thread. Each
     // Game.dll member used is listed in docs/chirpy.md ("Game internals").
-    public sealed class GameData
+    public sealed partial class GameData
     {
         public readonly EntityManager EntityManager;
 
@@ -91,6 +91,7 @@ namespace Chirpy.Data
             VehicleData = world.GetOrCreateSystemManaged<CountVehicleDataSystem>();
             // As vanilla's OutsideConnectionsInfoviewUISystem: the traded resources.
             ResourceQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<ResourceData>(), ComponentType.ReadOnly<TaxableResourceData>(), ComponentType.ReadOnly<PrefabData>());
+            CreateInfoviewQueries(world);
         }
 
         public readonly CountCompanyDataSystem CompanyData;

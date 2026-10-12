@@ -168,17 +168,19 @@ answers are printed so they can be checked by eye.
 - **Load a city once** with the current build first, so `tools.json` is up to
   date.
 - **Each question** lists the acceptable choices.
-- **Baseline** on 2026-10-06, with 20 listed topics and 34 questions. These
+- **Baseline** on 2026-10-11, with 27 listed topics and 49 questions. These
   are first-call rates; follow-ups are counted separately.
-  - Qwen3 4B: 33/34 on the first call, 3/3 follow-ups. The miss: "How old are
+  - Qwen3 4B: 48/49 on the first call, 3/3 follow-ups. The miss: "How old are
     my citizens?" was answered without a tool.
-  - Qwen3 1.7B: 29/34 on the first call, 2/2 follow-ups. All five misses are
-    `search` calls that still land on the data:
-    - "tourists", "imports" and "weather" return the whole topic through
-      `BestTopic`;
-    - "homeless" and "export" return the matching metrics.
+  - Qwen3 1.7B: 41/49 on the first call, 1/1 follow-up.
+    - Seven misses are `search` calls that still land on the data. "tourists",
+      "imports" and "weather" return the whole topic through `BestTopic`;
+      "homeless" and "export" return the matching metrics.
+    - One real miss: "Are my cemeteries full?" went to the crime topic.
   - Follow-up answers used the change correctly, e.g. "Residents have
     increased by 410 in the last 7 days, which is a 3.4% rise."
+  - Earlier baseline (2026-10-06, 20 topics, 34 questions): 4B 33/34, 1.7B
+    29/34.
 
 ## Game internals
 
@@ -221,6 +223,40 @@ of these are documented modding APIs; check them after a game update.
 | `CountCompanyDataSystem.GetProduction(out JobHandle)`, `IndustrialDemandSystem/CommercialDemandSystem.GetConsumption(out JobHandle)` | resources | Indexed by `EconomyUtils.GetResourceIndex`. **Complete all three handles first**. Imports and exports use `OutsideConnectionsInfoviewUISystem.UpdateCache`'s arithmetic |
 | Query `ResourceData + TaxableResourceData + PrefabData`; `ResourcePrefab.m_Resource`; locale key `Resources.TITLE[<prefab name>]` | resources | The outside-connections view's resource list |
 | `CountVehicleDataSystem.{BicycleOnCarRoad, BicycleOnBicycleOnlyRoad, OccupiedBicycleParkingSpace, TotalBicycleParkingSpace}` | transport | `[DebugWatchValue]` counts |
+
+**Recomputed info views (`Data/GameData.Infoviews.cs` and the topics
+below).** These redo a vanilla info view's calculation from game data, the
+way the view does when it's open. Each topic's code names its source system.
+- Queries match the view's own, created with `EntityManager.CreateEntityQuery`.
+- Reads go through `EntityManager`, which waits for jobs writing the
+  components (the views `Complete()` their jobs).
+- **Efficiency:** buildings at 0 efficiency (no power, no staff...) are
+  skipped, as in the views. `GameData.Efficiency` copies
+  `BuildingUtils.GetEfficiency(DynamicBuffer<Efficiency>)`, whose overload set
+  needs `Span<>`, which isn't referenced.
+- **Upgrades:** `GameData.PrefabDataWithUpgrades<T>` copies
+  `UpgradeUtils.CombineStats`, skipping `BuildingOption.Inactive`.
+- **One pass per read:** `GameData.PerRead` caches one calculation per frame,
+  so several metrics share it.
+- **Cost:** the healthcare and pollution topics walk every resident
+  household on the main thread when asked. That's fine for a tool call
+  (the views do the same in a job). It wouldn't be fine every frame.
+
+| Member | Topic | Notes |
+|---|---|---|
+| Households `Household + HouseholdCitizen + PropertyRenter`, without commuters, tourists, `MovingAway`; `HouseholdFlags.MovedIn`; `HealthProblemFlags.{Sick, Injured}`; resident = no `CitizenFlags.{MovingAwayReachOC, Tourist, Commuter}` | healthcare | `HealthcareInfoviewUISystem.CalculateAverageHealthJob` |
+| `Game.Buildings.Hospital` + `Patient` buffer; `HospitalData.m_PatientCapacity` | healthcare | Patients vs capacity of working hospitals |
+| `Game.Buildings.DeathcareFacility.m_LongTermStoredCount`; `DeathcareFacilityData.{m_ProcessingRate, m_StorageCapacity, m_LongTermStorage}` | healthcare | Processing scaled by efficiency; cemetery = long-term storage. Compared with `StatisticType.DeathRate` |
+| `Game.Buildings.School` + `Student` buffer; `SchoolData.{m_EducationLevel, m_StudentCapacity}` | schools | Levels 1-4 = elementary to university. The view's "eligible" model is left out |
+| `GarbageAccumulationSystem.garbageAccumulation` | garbage | Production, as the view's `productionRate` |
+| `Game.Buildings.GarbageFacility`; `GarbageFacilityData.{m_ProcessingSpeed, m_GarbageCapacity, m_LongTermStorage}`; `Resources` (`Resource.Garbage`); sub-area `Storage.m_Amount` + `AreaUtils.CalculateStorageCapacity(Geometry, StorageAreaData)` | garbage | Landfill areas add capacity and stored garbage |
+| `Game.Buildings.PoliceStation` / `Prison` (without `Owner`) + `Occupant` buffer; `PoliceStationData.m_JailCapacity`, `PrisonData.m_PrisonerCapacity`; `CrimeProducer.m_Crime`; `Criminal.m_Flags` (`Prisoner`/`Sentenced`, `Arrested`) | crime | `PoliceInfoviewUISystem` |
+| `AirPollutionSystem/GroundPollutionSystem/NoisePollutionSystem.GetMap(true, out deps)` (deps completed); `CitizenHappinessSystem.Get{Air,Ground}PollutionBonuses/GetNoiseBonuses`; `CitizenHappinessParameterData.m_Max{AirAndGround,Noise}PollutionBonus`; `WaterConsumer.{m_FulfilledFresh, m_Pollution}` | pollution | Average happiness penalty at homes, scaled to 0-100 of the maximum. Water: polluted share of delivered water |
+| `Game.Triggers.Chirp.{m_Sender, m_CreationFrame, m_Likes}`; `RandomLocalizationIndex` + prefab `RandomLocalization.m_LocalizationID` via `LocalizationUtils.AppendIndex`; `ChirpEntity` links; `NameSystem.GetRenderedLabelName` | chirper | Text placeholders `{LINK_n}` are filled with the linked names (the format is assumed from the UI bundle's `LINK_1` arguments) |
+| Roads `Aggregated + Edge + Road` (without `Native`); `NetUtils.GetTrafficFlowSpeed(Road)` | traffic | float4 = 00:00, 06:00, 12:00, 18:00, as the view's chart |
+| `CarParkingFacility` / `CarParking` with `SubLane`/`SubNet`/`SubObject`; `ParkingLane` (skip `VirtualLane`), `ParkingLaneData.m_SlotInterval`, `NetUtils.GetParkingSlotCount`, `LaneObject` + `ParkedCar`, `GarageLane.{m_VehicleCapacity, m_VehicleCount}` | traffic | `RoadsInfoviewUISystem.UpdateParkingJob` |
+| Lines `Route + TransportLine + RouteWaypoint + PrefabRef`; `TransportUIUtils.GetSortedLines` (`UITransportLineData`) | lines | A static helper that reads the route entities; not a binding |
+| `CityServiceBudgetSystem.GetIncome(IncomeSource.FeeParking)` | traffic | Parking fee income |
 
 **`[DebugWatchValue]` review (2026-10-06).** The game marks 46 members over
 27 systems.
@@ -296,6 +332,22 @@ Not covered by anything automated. Do these after changes:
      arithmetic.
    - "Do people use public transport?" should match the passenger graphs in
      the Statistics panel.
+10. **Recomputed info views:** open each info view while asking about the
+    same thing, and compare:
+    - healthcare: sick, patients, capacity, cemetery;
+    - education: students and capacity per level;
+    - garbage: production, processing, landfill;
+    - police: jail, prison, criminals;
+    - pollution: the bars should rank the same way, and 0-100 is Chirpy's
+      scale;
+    - traffic flow and parking: they should match the view's numbers.
+
+    Also check:
+    - the transportation overview's lines against "How are my lines doing?";
+    - "What are people saying on Chirper?" against the Chirper panel: real
+      sentences, with names filled in where the panel shows links;
+    - a large city doesn't stall noticeably when Chirpy reads healthcare or
+      pollution, which walk every household.
 
 Logs: `Chirpy.Mod.log` (setup, server command line, failures),
 `ModsData/Chirpy/logs/llama-server.log` (model loading, out-of-memory),
