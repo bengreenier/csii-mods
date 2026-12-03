@@ -99,7 +99,10 @@ namespace BetterAssetMenu
                 return;
             }
 
-            var objects = UIObjectInfo.GetObjects(EntityManager, buffer, Allocator.TempJob);
+            // With the category: since 1.7 an asset can be listed in more than
+            // one category (UIAdditionalGroupElement), with its own priority in
+            // each, and this overload sorts by the one for this category.
+            var objects = UIObjectInfo.GetObjects(EntityManager, assetCategory, buffer, Allocator.TempJob);
             try
             {
                 // FilterOutUpgrades

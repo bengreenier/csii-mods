@@ -946,7 +946,9 @@ When adding a cache, either key it on data C# resends, or clear it in
   `BetterAssetMenu.allAssets` instead: a copy of `ToolbarUISystem.BindAssets` without
   those filters (and so does wheel browsing with "Show every theme and asset
   pack" on). It uses the public `ToolbarUISystem.BindAsset`,
-  `UIObjectInfo.GetObjects` and `UniqueAssetTrackingSystem`. After a game
+  `UIObjectInfo.GetObjects` (the overload taking the category, as vanilla does
+  since 1.7: an asset can be in several categories, with a priority for each)
+  and `UniqueAssetTrackingSystem`. After a game
   update, compare `BetterAssetMenuUISystem.AllAssets.cs` with `BindAssets`. See
   `search-schema.md`, Known limitations.
 
