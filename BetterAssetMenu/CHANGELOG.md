@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2](https://github.com/bengreenier/csii-mods/compare/better-asset-menu-v1.5.1...better-asset-menu-v1.5.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* support game version 1.7 ([#27](https://github.com/bengreenier/csii-mods/issues/27)) ([3d1bebc](https://github.com/bengreenier/csii-mods/commit/3d1bebcc22bb7fd7b075a644bdfb48c0bc8db1eb))
+
 ## [1.5.1](https://github.com/bengreenier/csii-mods/compare/better-asset-menu-v1.5.0...better-asset-menu-v1.5.1) (2026-11-23)
 
 
